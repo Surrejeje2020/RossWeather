@@ -1,5 +1,29 @@
 package com.rossweather.ui.nav
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.rossweather.MainActivity
+import com.rossweather.ui.more.MoreActions
+import com.rossweather.ui.more.MoreScreen
+import com.rossweather.ui.more.MoreUi
+import com.rossweather.update.UpdateManager
+import com.rossweather.update.UpdateState
+import com.rossweather.update.UpdateWorker
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,15 +87,24 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 }
 
 @Composable
-fun AppNavigation(container: AppContainer) {
+fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?>) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
+    val updates = container.updates
+    val available by updates.available.collectAsStateWithLifecycle(null)
+    var bannerDismissed by rememberSaveable { mutableStateOf(false) }
 
     fun goTo(tab: Tab) = nav.navigate(tab.route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+
+    val open by openRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(open) {
+        if (open == MainActivity.OPEN_MORE) goTo(Tab.More)
+        openRequest.value = null
     }
 
     Column(Modifier.fillMaxSize().background(Yaru.Surface).statusBarsPadding().navigationBarsPadding()) {
@@ -132,20 +165,19 @@ fun AppNavigation(container: AppContainer) {
                     onVisible = vm::reloadIfStale,
                 )
             }
-            composable(Tab.More.route) {
-                ComingSoon(
-                    "Altro",
-                    "Impostazioni e aggiornamenti: prossime fasi.\n\nDati meteo: Open-Meteo (CC BY 4.0).\nRadar: Radar-DPC – Dipartimento della Protezione Civile (CC BY-SA); riserva: RainViewer.\nMappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap.\nVersione ${BuildConfig.VERSION_NAME}.",
-                )
-            }
+            composable(Tab.More.route) { MoreRoute(updates) }
         }
-        if (current != LOCATIONS_ROUTE) BottomBar(current, ::goTo)
+        val update = available
+        if (current == Tab.Today.route && update != null && !bannerDismissed) {
+            UpdateBanner(update.versionName, onOpen = { goTo(Tab.More) }, onDismiss = { bannerDismissed = true })
+        }
+        if (current != LOCATIONS_ROUTE) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
     }
 }
 
 /** Barra in basso 64 dp, 4 voci, voce attiva con riga arancione sopra (come nel mockup). */
 @Composable
-private fun BottomBar(current: String?, onSelect: (Tab) -> Unit) {
+private fun BottomBar(current: String?, badge: Tab?, onSelect: (Tab) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -168,7 +200,19 @@ private fun BottomBar(current: String?, onSelect: (Tab) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(tab.icon, null, tint = color, modifier = Modifier.size(24.dp))
+                Box {
+                    Icon(tab.icon, null, tint = color, modifier = Modifier.size(24.dp))
+                    if (tab == badge) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 3.dp, y = (-2).dp)
+                                .size(9.dp)
+                                .background(Yaru.Accent, CircleShape)
+                                .semantics { contentDescription = "Aggiornamento disponibile" },
+                        )
+                    }
+                }
                 Spacer(Modifier.height(3.dp))
                 Text(
                     tab.label,
@@ -182,13 +226,66 @@ private fun BottomBar(current: String?, onSelect: (Tab) -> Unit) {
     }
 }
 
+/** Schermata Altro: stato aggiornamenti, permesso notifiche, attribuzioni. */
 @Composable
-private fun ComingSoon(title: String, text: String) {
-    Column(Modifier.fillMaxSize()) {
+private fun MoreRoute(updates: UpdateManager) {
+    val context = LocalContext.current
+    val state by updates.state.collectAsStateWithLifecycle()
+    val available by updates.available.collectAsStateWithLifecycle(null)
+    val lastCheck by updates.lastCheck.collectAsStateWithLifecycle(null)
+    var notifyAllowed by remember { mutableStateOf(UpdateWorker.canNotify(context)) }
+    LifecycleResumeEffect(Unit) {
+        notifyAllowed = UpdateWorker.canNotify(context)
+        onPauseOrDispose { }
+    }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notifyAllowed = granted && UpdateWorker.canNotify(context)
+    }
+    MoreScreen(
+        MoreUi(
+            versionName = BuildConfig.VERSION_NAME,
+            versionCode = BuildConfig.VERSION_CODE,
+            updatesEnabled = updates.enabled,
+            state = state,
+            available = available,
+            lastCheck = lastCheck,
+            canAskNotifications = updates.enabled && Build.VERSION.SDK_INT >= 33 && !notifyAllowed,
+        ),
+        MoreActions(
+            onCheck = updates::checkNow,
+            onUpdate = updates::start,
+            onCancel = updates::cancel,
+            onGrantInstall = { runCatching { context.startActivity(updates.permissionIntent()) } },
+            onConfirmInstall = {
+                (state as? UpdateState.NeedsConfirmation)?.intent?.let { runCatching { context.startActivity(it) } }
+            },
+            onAskNotifications = {
+                if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+        ),
+    )
+}
+
+/** Avviso sopra la barra in basso, solo nella schermata Oggi. */
+@Composable
+private fun UpdateBanner(versionName: String, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Yaru.Surface)
+            .drawBehind { drawLine(Yaru.Border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .clickable(onClickLabel = "Apri gli aggiornamenti", onClick = onOpen)
+            .heightIn(min = 48.dp)
+            .padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).background(Yaru.Accent, CircleShape))
+        Spacer(Modifier.width(10.dp))
+        Text("Nuova versione $versionName disponibile", style = MaterialTheme.typography.bodySmall, color = Yaru.Text, modifier = Modifier.weight(1f))
+        Text("Vedi", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
         Box(
-            Modifier.fillMaxWidth().height(56.dp).background(Yaru.Surface).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) { Text(title, style = MaterialTheme.typography.titleLarge) }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary, modifier = Modifier.padding(16.dp))
+            Modifier.size(48.dp).clickable(onClickLabel = "Chiudi avviso", onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Close, null, tint = Yaru.TextSecondary, modifier = Modifier.size(18.dp)) }
     }
 }

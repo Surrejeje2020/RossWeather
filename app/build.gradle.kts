@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+// Firma di release: da keystore.properties (locale, fuori da git) o da variabili d'ambiente (GitHub Actions).
+// La chiave deve restare la stessa per sempre, altrimenti Android rifiuta l'aggiornamento.
+val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+fun signing(key: String, env: String): String? = keystoreProps?.getProperty(key) ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+val releaseStoreFile = signing("storeFile", "ROSSWEATHER_KEYSTORE")
 
 android {
     namespace = "com.rossweather"
@@ -16,8 +25,21 @@ android {
         minSdk = 26
         targetSdk = 37
         // versionCode deve crescere sempre: serve all'aggiornamento dall'app.
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+        // Dove l'app cerca le nuove versioni (repository pubblico: nessun token).
+        buildConfigField("String", "UPDATE_URL", "\"https://github.com/surrejeje2020/rossweather/releases/latest/download/latest.json\"")
+    }
+
+    signingConfigs {
+        create("release") {
+            if (releaseStoreFile != null) {
+                storeFile = file(releaseStoreFile)
+                storePassword = signing("storePassword", "ROSSWEATHER_KEYSTORE_PASSWORD")
+                keyAlias = signing("keyAlias", "ROSSWEATHER_KEY_ALIAS") ?: "rossweather"
+                keyPassword = signing("keyPassword", "ROSSWEATHER_KEY_PASSWORD") ?: storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -25,9 +47,13 @@ android {
             // Identificativo separato: l'APK di prova convive con le versioni firmate di release.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // L'APK di prova non si aggiorna dall'app: latest.json descrive la versione firmata.
+            buildConfigField("boolean", "UPDATES_ENABLED", "false")
         }
         release {
             isMinifyEnabled = false
+            buildConfigField("boolean", "UPDATES_ENABLED", "true")
+            if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -70,4 +96,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
 }

@@ -15,7 +15,8 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Località: ricerca per nome, posizione GPS, elenco con ordinamento ed eliminazione | fatto, da provare su telefono |
 | Confronto modelli: mediana e fascia min-max, dettaglio per modello al tocco, divergenze | fatto, da provare su telefono |
 | Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
-| Widget, notifiche, aggiornamento dall'app | da fare |
+| Aggiornamento dall'app (GitHub Releases, SHA-256, PackageInstaller) e GitHub Action di rilascio | fatto, prima release da pubblicare |
+| Widget, notifiche meteo, allerte | da fare |
 
 ## Struttura
 
@@ -84,6 +85,36 @@ Serve JDK 17+ e l'Android SDK (compileSdk 37.2).
 ```
 ./gradlew :app:testDebugUnitTest   # test
 ./gradlew :app:assembleDebug       # APK in app/build/outputs/apk/debug/
+scripts/release.sh                 # APK firmato + latest.json in dist/ (serve il keystore)
+```
+
+## Aggiornamento dall'app
+
+Solo la versione firmata (`release`, pacchetto `com.rossweather`) si aggiorna da sola; l'APK di prova (`com.rossweather.debug`) no.
+
+- L'app legge `https://github.com/surrejeje2020/rossweather/releases/latest/download/latest.json`: all'avvio (se l'ultimo controllo ha più di 6 ore) e una volta al giorno con WorkManager, solo con rete. Con una versione nuova compaiono un pallino su Altro, un avviso in Oggi e, se permesso, una notifica (una per versione).
+- **Altro → Aggiornamenti**: note di rilascio, pulsante Aggiorna, barra di avanzamento, Annulla.
+- Download con OkHttp nella cartella privata dell'app (`noBackupFilesDir/updates`). Se si interrompe, riprende da dove era arrivato (Range) e riprova fino a 3 volte. Lo spazio si controlla prima con StorageManager.
+- Prima di installare: **SHA-256** uguale a quello di latest.json (altrimenti il file viene eliminato), stesso pacchetto, versionCode atteso e **stessa chiave di firma** dell'app installata.
+- Installazione con una sessione di `PackageInstaller`. La prima volta Android chiede di consentire "Installa app sconosciute" per RossWeather: l'app apre la schermata giusta e riprende quando si torna indietro. Su Android 12+ è richiesto `USER_ACTION_NOT_REQUIRED`, che il sistema applica solo quando RossWeather è già l'installer di riferimento, cioè dal secondo aggiornamento fatto dall'app.
+- Gli APK già installati vengono cancellati al successivo avvio.
+
+### Pubblicare una versione
+
+1. Aumentare `versionCode` e `versionName` in `app/build.gradle.kts`.
+2. Scrivere le note in `note-di-rilascio/<versionName>.md` (finiscono nell'app e nella release).
+3. Fare push di un tag `v<versionName>`, per esempio `v0.4.0`.
+
+La GitHub Action `.github/workflows/release.yml` esegue i test, lancia `scripts/release.sh` (APK firmato, verifica con apksigner, SHA-256, `latest.json`) e crea la release con APK, `.sha256` e `latest.json`. Lo script si ferma se il tag non corrisponde a versionName, se mancano le note, se l'APK non è firmato o se versionCode non supera quello già pubblicato.
+
+**Firma.** Il keystore di release non è nel repository. L'Action lo prende da due segreti del repository (Settings → Secrets and variables → Actions): `ROSSWEATHER_KEYSTORE_BASE64` (il file `.jks` in base64) e `ROSSWEATHER_KEYSTORE_PASSWORD`. Alias `rossweather`. Impronta SHA-256 del certificato: `e7:6a:8e:56:47:0b:82:9a:c6:a4:8d:f5:ac:32:8c:20:86:62:4f:b0:0c:71:c8:27:8e:3e:34:46:19:6c:8b:04`. Se il keystore si perde, le versioni future non potranno aggiornare quella installata (servirà disinstallare e reinstallare).
+
+In locale si può usare lo stesso script con un file `keystore.properties` (ignorato da git) nella radice:
+
+```
+storeFile=/percorso/rossweather-release.jks
+storePassword=...
+keyAlias=rossweather
 ```
 
 ## Licenze e attribuzioni

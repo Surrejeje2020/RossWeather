@@ -12,6 +12,7 @@ import com.rossweather.data.radar.AndroidRadarHttp
 import com.rossweather.data.radar.DpcRadarProvider
 import com.rossweather.data.radar.RadarRecolorInterceptor
 import com.rossweather.data.radar.RainViewerProvider
+import com.rossweather.update.UpdateManager
 import com.rossweather.weather.radar.FallbackRadarProvider
 import com.rossweather.weather.radar.RadarProvider
 import com.rossweather.data.remote.GeocodingApi
@@ -63,6 +64,9 @@ class AppContainer(context: Context) {
         primary = DpcRadarProvider(radarHttp, json),
         fallback = RainViewerProvider(radarHttp, json),
     )
+
+    /** Aggiornamenti dall'app (GitHub Releases). */
+    val updates = UpdateManager(context, okHttp, json, settings)
 
     /** Client HTTP della mappa: stessa base, più la ricolorazione dei tile radar. */
     val mapOkHttp: OkHttpClient = okHttp.newBuilder()
