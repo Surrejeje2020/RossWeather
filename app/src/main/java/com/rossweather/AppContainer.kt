@@ -6,6 +6,12 @@ import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.data.local.SettingsStore
 import com.rossweather.data.local.WeatherDatabase
+import com.rossweather.data.radar.AndroidRadarHttp
+import com.rossweather.data.radar.DpcRadarProvider
+import com.rossweather.data.radar.RadarRecolorInterceptor
+import com.rossweather.data.radar.RainViewerProvider
+import com.rossweather.weather.radar.FallbackRadarProvider
+import com.rossweather.weather.radar.RadarProvider
 import com.rossweather.data.remote.OpenMeteoApi
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
@@ -38,4 +44,17 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(context)
     val locations = LocationRepository(db.locationDao(), settings)
     val weather = WeatherRepository(openMeteo, db.forecastCacheDao(), json)
+
+    private val radarHttp = AndroidRadarHttp(okHttp)
+
+    /** Radar: Protezione Civile, con RainViewer di riserva se la prima non risponde. */
+    val radar: RadarProvider = FallbackRadarProvider(
+        primary = DpcRadarProvider(radarHttp, json),
+        fallback = RainViewerProvider(radarHttp, json),
+    )
+
+    /** Client HTTP della mappa: stessa base, più la ricolorazione dei tile radar. */
+    val mapOkHttp: OkHttpClient = okHttp.newBuilder()
+        .addInterceptor(RadarRecolorInterceptor())
+        .build()
 }

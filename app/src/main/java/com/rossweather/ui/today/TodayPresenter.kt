@@ -86,15 +86,32 @@ object TodayPresenter {
         )
     }
 
-    fun rain(f: Forecast, now: LocalDateTime): RainUi {
+    /** Precipitazione (mm per 15 min) delle prossime 2 ore, dal quarto d'ora in corso. */
+    private fun next2h(f: Forecast, now: LocalDateTime): List<Double> {
         val slotStart = now.truncatedTo(ChronoUnit.HOURS).plusMinutes((now.minute / 15) * 15L)
-        val points = f.minutely15
+        return f.minutely15
             .filter { runCatching { !LocalDateTime.parse(it.time).isBefore(slotStart) }.getOrDefault(false) }
             .take(8)
-        if (points.isEmpty()) {
+            .map { it.precipitationMm ?: 0.0 }
+    }
+
+    /** Testo breve per il radar: "Arriva in ~30 min", "In corso", "Niente in 2 h"; null se mancano dati. */
+    fun rainEta(f: Forecast, now: LocalDateTime): String? {
+        val values = next2h(f, now)
+        if (values.isEmpty()) return null
+        val first = values.indexOfFirst { it >= RAIN_THRESHOLD_MM_15 }
+        return when {
+            first < 0 -> "Niente in 2 h"
+            first == 0 -> "Pioggia in corso"
+            else -> "Arriva in ~${first * 15} min"
+        }
+    }
+
+    fun rain(f: Forecast, now: LocalDateTime): RainUi {
+        val values = next2h(f, now)
+        if (values.isEmpty()) {
             return RainUi("Pioggia nelle prossime ore non disponibile", "", emptyList(), listOf("Ora", "+1 h", "+2 h"))
         }
-        val values = points.map { it.precipitationMm ?: 0.0 }
         val first = values.indexOfFirst { it >= RAIN_THRESHOLD_MM_15 }
         val title = when {
             first < 0 -> "Niente pioggia nelle prossime 2 ore"

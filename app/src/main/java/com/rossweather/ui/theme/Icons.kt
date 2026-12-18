@@ -37,6 +37,9 @@ object AppIcons {
     val ChevronDown = line("chevron", 2f, "M6 9l6 6 6-6")
     val Refresh = line("refresh", 2f, "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7")
 
+    val Play = line("play", 2f, "M8 5.5v13l10-6.5z")
+    val Pause = line("pause", 2f, "M8 5v14M16 5v14")
+
     val NavToday = line("today", 2f, CLOUD)
     val NavModels = line("models", 2f, "M4 19V5M4 19h16M8 15l4-5 3 3 5-7")
     val NavRadar = line("radar", 2f, circle(12f, 12f, 9f), circle(12f, 12f, 4.5f), "M12 12l6-4")

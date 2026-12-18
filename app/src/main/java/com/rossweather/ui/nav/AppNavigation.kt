@@ -42,6 +42,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rossweather.AppContainer
 import com.rossweather.BuildConfig
+import com.rossweather.ui.radar.RadarScreen
+import com.rossweather.ui.radar.RadarViewModel
 import com.rossweather.ui.theme.AppIcons
 import com.rossweather.ui.theme.Yaru
 import com.rossweather.ui.today.TodayScreen
@@ -70,11 +72,23 @@ fun AppNavigation(container: AppContainer) {
                 TodayScreen(state, onSelect = vm::select, onRefresh = vm::refresh)
             }
             composable(Tab.Models.route) { ComingSoon("Confronto modelli", "Grafici con mediana e fascia min-max tra i modelli: prossima fase.") }
-            composable(Tab.Radar.route) { ComingSoon("Radar", "La fonte radar è da verificare prima di costruirci sopra.") }
+            composable(Tab.Radar.route) {
+                val vm: RadarViewModel = viewModel(
+                    factory = viewModelFactory { initializer { RadarViewModel(container.radar, container.locations, container.weather) } },
+                )
+                val state by vm.state.collectAsStateWithLifecycle()
+                RadarScreen(
+                    state,
+                    onTogglePlay = vm::togglePlay,
+                    onSeek = vm::seek,
+                    onReload = vm::reload,
+                    onVisible = vm::reloadIfStale,
+                )
+            }
             composable(Tab.More.route) {
                 ComingSoon(
                     "Altro",
-                    "Impostazioni e aggiornamenti: prossime fasi.\n\nDati meteo: Open-Meteo (CC BY 4.0).\nVersione ${BuildConfig.VERSION_NAME}.",
+                    "Impostazioni e aggiornamenti: prossime fasi.\n\nDati meteo: Open-Meteo (CC BY 4.0).\nRadar: Radar-DPC – Dipartimento della Protezione Civile (CC BY-SA); riserva: RainViewer.\nMappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap.\nVersione ${BuildConfig.VERSION_NAME}.",
                 )
             }
         }

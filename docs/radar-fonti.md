@@ -22,6 +22,7 @@ Scelta proposta: **Radar-DPC come fonte principale**, RainViewer come riserva di
 - Layer utili: `radar:sri` (intensità di pioggia al suolo, mm/h), `radar:vmi` (riflettività massima sulla verticale), `radar:srt1` (pioggia cumulata in 1 h).
 - Tempo: parametro `time` in UTC, formato `yyyy-MM-ddTHH:mm:ss.SSSZ`, passo 5 minuti.
 - Ritardo: l'ultimo istante annunciato da `GET https://radar-api.protezionecivile.it/findLastProductByType?type=SRI` (risponde anche senza header `origin`) può non essere ancora disegnato: il tile arriva vuoto. Alle 12:04 UTC l'ultimo fotogramma disegnato era quello delle 11:50. Il client deve partire dall'ultimo istante e scartare i fotogrammi vuoti.
+- Il server (GeoWebCache, con `tiled=true`) accetta solo riquadri allineati alla griglia dei tile e 256 px: un bbox arbitrario dà HTTP 400. I tile chiesti da MapLibre sono già allineati; il controllo "fotogramma disegnato" usa il tile z4 x=8 y=5 (Nord e Centro Italia).
 - Risposta tile: 0,5–1,4 s.
 - Licenza: CC BY-SA, citare "Radar-DPC – Dipartimento della Protezione Civile". Le opere derivate dai dati vanno rilasciate con la stessa licenza.
 - La REST API di download (`POST /downloadProduct`) restituisce GeoTIFF grezzi e, secondo la documentazione, vuole un header `origin`. Per la mappa non serve.

@@ -14,7 +14,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Navigazione in basso (Oggi, Modelli, Radar, Altro) | fatto, le altre tre schermate sono segnaposto |
 | Ricerca località, GPS, gestione elenco | da fare (ora c'è solo Torino) |
 | Confronto modelli (grafici fascia min-max) | da fare |
-| Radar | da fare: prima va scelta la fonte |
+| Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
 | Widget, notifiche, aggiornamento dall'app | da fare |
 
 ## Struttura
@@ -27,6 +27,9 @@ app/src/main/java/com/rossweather/
   data/           repository: la UI osserva la cache, refresh() scarica e aggiorna
   ui/theme/       token Yaru (dal mockup), font Ubuntu Sans, icone lineari
   ui/today/       schermata Oggi: presenter (logica pura, testata), ViewModel, Compose
+  weather/radar/  interfaccia RadarProvider, fallback, palette comune dei tile
+  data/radar/     provider Radar-DPC e RainViewer, ricolorazione dei tile per MapLibre
+  ui/radar/       schermata Radar: mappa, animazione, legenda
   ui/nav/         barra in basso e navigazione
 ```
 
@@ -43,6 +46,22 @@ I nomi dei modelli sono in `WeatherModel` (verificati sull'API il 18/12/2026). M
 
 La cache è il JSON del modello dati unico in Room: la schermata parte subito dagli ultimi dati e si aggiorna in background se hanno più di 15 minuti. Senza rete mostra i dati salvati con l'orario.
 
+## Radar
+
+Dettagli e verifiche delle fonti in [`docs/radar-fonti.md`](docs/radar-fonti.md).
+
+- Fonte principale: **Radar-DPC** (Protezione Civile), intensità di pioggia al suolo, 13 fotogrammi ogni 10 minuti sulle ultime 2 ore. Se l'ultimo istante annunciato non è ancora disegnato, si torna indietro di 5 minuti alla volta.
+- Riserva: **RainViewer** (zoom massimo 7, poi la mappa ingrandisce i tile). Se nessuna delle due risponde, la mappa resta visibile con un messaggio e il pulsante "Riprova".
+- I tile delle due fonti vengono ricolorati sulla stessa scala del mockup (Debole, Moderata, Forte) da un interceptor del client HTTP di MapLibre. Le soglie della DPC sono ricavate dai colori, quindi approssimate.
+- Mappa di base: stile scuro di [OpenFreeMap](https://openfreemap.org/) (gratuito, senza chiave).
+- La scritta "Arriva in ~N min" viene dalla previsione Open-Meteo a 15 minuti: nessuna fonte radar gratuita offre più dati futuri.
+
+Prova dal vivo delle fonti (scrive i tile originali e ricolorati in `app/build/radar-live/`):
+
+```
+RADAR_LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*RadarLiveTest*'
+```
+
 ## Build
 
 Serve JDK 17+ e l'Android SDK (compileSdk 37.2).
@@ -55,4 +74,6 @@ Serve JDK 17+ e l'Android SDK (compileSdk 37.2).
 ## Licenze e attribuzioni
 
 - Dati meteo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso non commerciale.
+- Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
+- Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.
 - Font Ubuntu Sans: Ubuntu Font Licence 1.0, testo in [`licenses/`](licenses/UBUNTU-FONT-LICENCE.txt).
