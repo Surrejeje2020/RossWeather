@@ -37,6 +37,15 @@ object AppIcons {
     val ChevronDown = line("chevron", 2f, "M6 9l6 6 6-6")
     val Refresh = line("refresh", 2f, "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7")
 
+    val Back = line("back", 2f, "M15 18l-6-6 6-6")
+    val Up = line("up", 2f, "M6 15l6-6 6 6")
+    val Down = line("down", 2f, "M6 9l6 6 6-6")
+    val Trash = line("trash", 2f, "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")
+    val Search = line("search", 2f, circle(11f, 11f, 7f), "M20 20l-4-4")
+    val Locate = line("locate", 2f, circle(12f, 12f, 7f), circle(12f, 12f, 2.5f), "M12 2v3M12 19v3M2 12h3M19 12h3")
+    val Plus = line("plus", 2f, "M12 5v14M5 12h14")
+    val Close = line("close", 2f, "M6 6l12 12M18 6L6 18")
+
     val Play = line("play", 2f, "M8 5.5v13l10-6.5z")
     val Pause = line("pause", 2f, "M8 5v14M16 5v14")
 

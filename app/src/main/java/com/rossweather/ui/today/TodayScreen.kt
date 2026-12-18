@@ -55,9 +55,9 @@ import com.rossweather.weather.ReliabilityLevel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayScreen(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Unit) {
+fun TodayScreen(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Unit, onManageLocations: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
-        TopBar(state, onSelect, onRefresh)
+        TopBar(state, onSelect, onRefresh, onManageLocations)
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,
@@ -76,7 +76,7 @@ fun TodayScreen(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Un
 }
 
 @Composable
-private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Unit) {
+private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Unit, onManageLocations: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(
         Modifier
@@ -99,6 +99,14 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
             DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Yaru.Surface) {
                 state.locations.forEach { loc ->
                     DropdownMenuItem(
+                        leadingIcon = {
+                            Icon(
+                                if (loc.isDevice) AppIcons.Locate else AppIcons.Pin,
+                                null,
+                                tint = if (loc.id == state.selected?.id) Yaru.AccentText else Yaru.TextSecondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                         text = {
                             Text(
                                 loc.name,
@@ -109,6 +117,12 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
                         onClick = { open = false; onSelect(loc.id) },
                     )
                 }
+                androidx.compose.material3.HorizontalDivider(color = Yaru.Border)
+                DropdownMenuItem(
+                    leadingIcon = { Icon(AppIcons.Plus, null, tint = Yaru.AccentText, modifier = Modifier.size(18.dp)) },
+                    text = { Text("Gestisci località", style = MaterialTheme.typography.bodyMedium) },
+                    onClick = { open = false; onManageLocations() },
+                )
             }
         }
         IconButton(onClick = onRefresh, enabled = !state.refreshing) {

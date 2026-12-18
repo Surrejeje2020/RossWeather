@@ -107,4 +107,23 @@ data class SavedLocation(
     val region: String?,
     val latitude: Double,
     val longitude: Double,
+    /** true per "La mia posizione": coordinate aggiornate dal GPS a ogni aggiornamento. */
+    val isDevice: Boolean = false,
 )
+
+/** Risultato della ricerca di una località per nome. */
+data class PlaceResult(
+    val id: Long,
+    val name: String,
+    val admin1: String?,
+    val admin2: String?,
+    val country: String?,
+    val countryCode: String?,
+    val latitude: Double,
+    val longitude: Double,
+) {
+    /** "Provincia di Cuneo, Piemonte" per l'Italia, "Romania" per l'estero. */
+    val subtitle: String
+        get() = if (countryCode == "IT") listOfNotNull(admin2, admin1).distinct().joinToString(", ")
+        else listOfNotNull(admin1, country).distinct().joinToString(", ")
+}

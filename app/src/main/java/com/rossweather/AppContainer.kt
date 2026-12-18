@@ -2,6 +2,8 @@ package com.rossweather
 
 import android.content.Context
 import androidx.room.Room
+import com.rossweather.data.AndroidDeviceLocator
+import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.data.local.SettingsStore
@@ -12,6 +14,7 @@ import com.rossweather.data.radar.RadarRecolorInterceptor
 import com.rossweather.data.radar.RainViewerProvider
 import com.rossweather.weather.radar.FallbackRadarProvider
 import com.rossweather.weather.radar.RadarProvider
+import com.rossweather.data.remote.GeocodingApi
 import com.rossweather.data.remote.OpenMeteoApi
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
@@ -39,10 +42,18 @@ class AppContainer(context: Context) {
         .build()
         .create(OpenMeteoApi::class.java)
 
+    private val geocoding: GeocodingApi = Retrofit.Builder()
+        .baseUrl(GeocodingApi.BASE_URL)
+        .client(okHttp)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(GeocodingApi::class.java)
+
     private val db = Room.databaseBuilder(context, WeatherDatabase::class.java, "weather.db").build()
 
     val settings = SettingsStore(context)
-    val locations = LocationRepository(db.locationDao(), settings)
+    val locations = LocationRepository(db.locationDao(), db.forecastCacheDao(), settings, geocoding)
+    val deviceLocator: DeviceLocator = AndroidDeviceLocator(context)
     val weather = WeatherRepository(openMeteo, db.forecastCacheDao(), json)
 
     private val radarHttp = AndroidRadarHttp(okHttp)

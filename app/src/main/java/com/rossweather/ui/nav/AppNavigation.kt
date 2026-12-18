@@ -42,12 +42,16 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rossweather.AppContainer
 import com.rossweather.BuildConfig
+import com.rossweather.ui.locations.LocationsScreen
+import com.rossweather.ui.locations.LocationsViewModel
 import com.rossweather.ui.radar.RadarScreen
 import com.rossweather.ui.radar.RadarViewModel
 import com.rossweather.ui.theme.AppIcons
 import com.rossweather.ui.theme.Yaru
 import com.rossweather.ui.today.TodayScreen
 import com.rossweather.ui.today.TodayViewModel
+
+private const val LOCATIONS_ROUTE = "localita"
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Today("oggi", "Oggi", AppIcons.NavToday),
@@ -66,10 +70,32 @@ fun AppNavigation(container: AppContainer) {
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.weight(1f).background(Yaru.Background)) {
             composable(Tab.Today.route) {
                 val vm: TodayViewModel = viewModel(
-                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather) } },
+                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
-                TodayScreen(state, onSelect = vm::select, onRefresh = vm::refresh)
+                TodayScreen(
+                    state,
+                    onSelect = vm::select,
+                    onRefresh = vm::refresh,
+                    onManageLocations = { nav.navigate(LOCATIONS_ROUTE) { launchSingleTop = true } },
+                )
+            }
+            composable(LOCATIONS_ROUTE) {
+                val vm: LocationsViewModel = viewModel(
+                    factory = viewModelFactory { initializer { LocationsViewModel(container.locations, container.deviceLocator) } },
+                )
+                val state by vm.state.collectAsStateWithLifecycle()
+                val back: () -> Unit = { nav.popBackStack() }
+                LocationsScreen(
+                    state,
+                    onBack = back,
+                    onQuery = vm::onQuery,
+                    onAdd = { vm.add(it, back) },
+                    onSelect = { vm.select(it, back) },
+                    onRemove = vm::remove,
+                    onMove = vm::move,
+                    onDeviceLocation = { vm.useDeviceLocation(it, back) },
+                )
             }
             composable(Tab.Models.route) { ComingSoon("Confronto modelli", "Grafici con mediana e fascia min-max tra i modelli: prossima fase.") }
             composable(Tab.Radar.route) {
@@ -92,7 +118,7 @@ fun AppNavigation(container: AppContainer) {
                 )
             }
         }
-        BottomBar(current) { tab ->
+        if (current != LOCATIONS_ROUTE) BottomBar(current) { tab ->
             nav.navigate(tab.route) {
                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true

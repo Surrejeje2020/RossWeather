@@ -1,5 +1,7 @@
 package com.rossweather.data.local
 
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -8,6 +10,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -20,6 +23,8 @@ data class LocationEntity(
     val longitude: Double,
     /** Ordine nell'elenco delle località salvate. */
     val position: Int,
+    /** "La mia posizione": al massimo una, coordinate aggiornate dal GPS. */
+    @ColumnInfo(defaultValue = "0") val isDevice: Boolean = false,
 )
 
 /**
@@ -49,6 +54,15 @@ interface LocationDao {
 
     @Query("SELECT COUNT(*) FROM locations")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM locations WHERE isDevice = 1 LIMIT 1")
+    suspend fun getDevice(): LocationEntity?
+
+    @Update
+    suspend fun update(locations: List<LocationEntity>)
+
+    @Query("DELETE FROM locations WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
 @Dao
@@ -61,12 +75,16 @@ interface ForecastCacheDao {
 
     @Upsert
     suspend fun upsert(entity: ForecastCacheEntity)
+
+    @Query("DELETE FROM forecast_cache WHERE locationId = :locationId")
+    suspend fun delete(locationId: Long)
 }
 
 @Database(
     entities = [LocationEntity::class, ForecastCacheEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class WeatherDatabase : RoomDatabase() {
     abstract fun locationDao(): LocationDao

@@ -9,13 +9,19 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
+/** Località selezionata (interfaccia per poterla sostituire nei test). */
+interface SelectionStore {
+    val selectedLocationId: Flow<Long?>
+    suspend fun setSelectedLocationId(id: Long)
+}
+
 /** Impostazioni semplici (DataStore). Per ora: la località selezionata. */
-class SettingsStore(private val context: Context) {
+class SettingsStore(private val context: Context) : SelectionStore {
     private val selectedLocationKey = longPreferencesKey("selected_location_id")
 
-    val selectedLocationId: Flow<Long?> = context.dataStore.data.map { it[selectedLocationKey] }
+    override val selectedLocationId: Flow<Long?> = context.dataStore.data.map { it[selectedLocationKey] }
 
-    suspend fun setSelectedLocationId(id: Long) {
+    override suspend fun setSelectedLocationId(id: Long) {
         context.dataStore.edit { it[selectedLocationKey] = id }
     }
 }

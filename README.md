@@ -3,7 +3,7 @@
 App meteo Android personale: previsioni con incertezza tra modelli, radar e widget in un'unica app.
 Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [`docs/mockup/`](docs/mockup/).
 
-![Schermata Oggi](docs/screenshots/oggi.png)
+<img src="docs/screenshots/oggi.png" alt="Schermata Oggi" width="300"> <img src="docs/screenshots/localita.png" alt="Schermata Località" width="300">
 
 ## Stato
 
@@ -12,7 +12,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Struttura progetto (Kotlin, Compose, MVVM, Room, DataStore, Retrofit) | fatto |
 | Schermata **Oggi** con dati reali Open-Meteo, cache offline, affidabilità tra modelli | fatto |
 | Navigazione in basso (Oggi, Modelli, Radar, Altro) | fatto, le altre tre schermate sono segnaposto |
-| Ricerca località, GPS, gestione elenco | da fare (ora c'è solo Torino) |
+| Località: ricerca per nome, posizione GPS, elenco con ordinamento ed eliminazione | fatto, da provare su telefono |
 | Confronto modelli (grafici fascia min-max) | da fare |
 | Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
 | Widget, notifiche, aggiornamento dall'app | da fare |
@@ -45,6 +45,12 @@ I nomi dei modelli sono in `WeatherModel` (verificati sull'API il 18/12/2026). M
 **Affidabilità del giorno**: media tra l'intervallo delle massime e quello delle minime dei modelli. Alta fino a 2,5 °C (con almeno 3 modelli), media fino a 4,5 °C, poi bassa. Soglie empiriche, in `Reliability.kt`.
 
 La cache è il JSON del modello dati unico in Room: la schermata parte subito dagli ultimi dati e si aggiorna in background se hanno più di 15 minuti. Senza rete mostra i dati salvati con l'orario.
+
+## Località
+
+- Ricerca con Open-Meteo Geocoding: due richieste in parallelo, una limitata all'Italia e una globale, con i risultati italiani in cima (la sola ricerca globale per "Bra" non trova la Bra piemontese).
+- "Usa la mia posizione" chiede solo la posizione approssimata (permesso COARSE) e usa LocationManager e Geocoder di sistema, senza Google Play Services. La località "La mia posizione" va in cima all'elenco e a ogni aggiornamento del meteo riprende le coordinate; nome e database cambiano solo se ci si è spostati di più di 1 km.
+- Elenco: tocco per selezionare, frecce per ordinare, cestino per eliminare (l'ultima località non si elimina). Si apre dal menu della località in Oggi, voce "Gestisci località".
 
 ## Radar
 

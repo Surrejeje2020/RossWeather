@@ -2,6 +2,7 @@ package com.rossweather.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.ui.common.nowAt
@@ -36,6 +37,7 @@ data class TodayState(
 class TodayViewModel(
     private val locations: LocationRepository,
     private val weather: WeatherRepository,
+    private val locator: DeviceLocator,
 ) : ViewModel() {
 
     private val refreshing = MutableStateFlow(false)
@@ -83,7 +85,13 @@ class TodayViewModel(
         refreshing.value = true
         error.value = null
         try {
-            weather.refresh(loc)
+            // "La mia posizione": prima si aggiornano le coordinate (se il permesso c'è ancora).
+            val target = if (loc.isDevice && locator.hasPermission()) {
+                locations.updateDevice(locator)?.let { locations.get(it) } ?: loc
+            } else {
+                loc
+            }
+            weather.refresh(target)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
