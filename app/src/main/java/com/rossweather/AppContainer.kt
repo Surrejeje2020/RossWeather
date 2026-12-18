@@ -1,0 +1,41 @@
+package com.rossweather
+
+import android.content.Context
+import androidx.room.Room
+import com.rossweather.data.LocationRepository
+import com.rossweather.data.WeatherRepository
+import com.rossweather.data.local.SettingsStore
+import com.rossweather.data.local.WeatherDatabase
+import com.rossweather.data.remote.OpenMeteoApi
+import kotlinx.serialization.json.Json
+import okhttp3.Cache
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** Dipendenze dell'app, create a mano (nessun framework di DI per ora). */
+class AppContainer(context: Context) {
+    val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+    val okHttp: OkHttpClient = OkHttpClient.Builder()
+        .cache(Cache(File(context.cacheDir, "http"), 10L * 1024 * 1024))
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private val openMeteo: OpenMeteoApi = Retrofit.Builder()
+        .baseUrl(OpenMeteoApi.BASE_URL)
+        .client(okHttp)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(OpenMeteoApi::class.java)
+
+    private val db = Room.databaseBuilder(context, WeatherDatabase::class.java, "weather.db").build()
+
+    val settings = SettingsStore(context)
+    val locations = LocationRepository(db.locationDao(), settings)
+    val weather = WeatherRepository(openMeteo, db.forecastCacheDao(), json)
+}

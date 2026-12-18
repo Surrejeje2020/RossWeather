@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.RossWeather" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF1F1F1F</item>
+        <item name="android:statusBarColor">#FF2B2B2B</item>
+        <item name="android:navigationBarColor">#FF2B2B2B</item>
+    </style>
+</resources>

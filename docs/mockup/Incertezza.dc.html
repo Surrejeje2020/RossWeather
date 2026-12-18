@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Confronto modelli</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0}
+a{text-decoration:none}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;overflow:hidden;background:#1F1F1F;color:#FFFFFF;font-family:'Ubuntu Sans','Ubuntu',system-ui,sans-serif;display:flex;flex-direction:column">
+  <div style="height:56px;flex:none;background:#2B2B2B;border-bottom:1px solid #3A3A3A;display:flex;align-items:center;justify-content:space-between;padding:0 16px">
+    <div style="display:flex;flex-direction:column">
+      <div style="font-size:18px;font-weight:500">Confronto modelli</div>
+      <div style="font-size:12px;color:#B8B8B8">Torino · prossime 42 ore</div>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:8px">
+      <button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #C7400F;background:#C7400F;color:#FFFFFF;font-size:14px;font-weight:700">Temperatura</button>
+      <button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #3A3A3A;background:#2B2B2B;color:#FFFFFF;font-size:14px">Pioggia</button>
+      <button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #3A3A3A;background:#2B2B2B;color:#FFFFFF;font-size:14px">Vento</button>
+    </div>
+
+    <div style="background:#2B2B2B;border:1px solid #3A3A3A;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font-size:15px;font-weight:700">Temperatura</div>
+        <div style="font-size:12px;color:#B8B8B8">linea = mediana · fascia = min-max</div>
+      </div>
+      <svg viewBox="0 0 330 176" width="100%" role="img" aria-label="Fascia di temperatura tra i modelli: stretta nelle prime ore, più ampia da sabato sera in poi">
+        <g stroke="#3A3A3A" stroke-width="1"><path d="M0 30H330M0 70H330M0 110H330M0 150H330"/></g>
+        <g fill="#B8B8B8" font-size="11" font-family="Ubuntu Sans, Ubuntu, system-ui, sans-serif"><text x="2" y="26">12°</text><text x="2" y="66">8°</text><text x="2" y="106">4°</text><text x="2" y="146">0°</text></g>
+        <polygon points="0,76 47,55 94,92 141,110 188,56 235,62 282,100 330,108 330,150 282,140 235,98 188,84 141,130 94,108 47,65 0,84" fill="#E95420" fill-opacity="0.28"/>
+        <path d="M0 80L47 60L94 100L141 120L188 70L235 80L282 120L330 130" fill="none" stroke="#FF7A4D" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <g stroke="#B8B8B8" stroke-width="1" stroke-dasharray="3 3"><path d="M188 14V152"/></g>
+        <g fill="#B8B8B8" font-size="11" font-family="Ubuntu Sans, Ubuntu, system-ui, sans-serif"><text x="0" y="170">Ora</text><text x="94" y="170" text-anchor="middle">00</text><text x="188" y="170" text-anchor="middle">Sab 12</text><text x="282" y="170" text-anchor="middle">00</text></g>
+      </svg>
+    </div>
+
+    <div style="background:#2B2B2B;border:1px solid #3A3A3A;border-left:4px solid #E95420;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px">
+      <div style="font-size:15px;font-weight:700">Dove i modelli divergono</div>
+      <div style="font-size:13px;color:#B8B8B8;line-height:18px">Da sabato sera GFS prevede circa 3° in meno rispetto agli altri tre. Fino ad allora sono concordi.</div>
+    </div>
+
+    <div style="background:#2B2B2B;border:1px solid #3A3A3A;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 52px 64px;gap:8px;height:32px;align-items:center;font-size:12px;color:#B8B8B8;border-bottom:1px solid #3A3A3A">
+        <div>Modello · oggi</div><div style="text-align:right">Max</div><div style="text-align:right">Pioggia</div>
+      </div>
+      <sc-for list="{{models}}" as="m" hint-placeholder-count="4">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 52px 64px;gap:8px;height:44px;align-items:center;border-bottom:1px solid #3A3A3A">
+          <div style="display:flex;flex-direction:column"><div style="font-size:14px;font-weight:500">{{m.name}}</div><div style="font-size:12px;color:#B8B8B8">{{m.src}}</div></div>
+          <div style="text-align:right;font-size:15px;font-weight:700">{{m.max}}</div>
+          <div style="text-align:right;font-size:14px;color:#FF7A4D">{{m.rain}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex:none;height:64px;background:#2B2B2B;border-top:1px solid #3A3A3A;display:flex">
+    <a href="Main.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#B8B8B8;font-size:12px;border-top:3px solid transparent;box-sizing:border-box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5H7z"/></svg>Oggi</a>
+    <a href="Incertezza.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#FF7A4D;font-size:12px;font-weight:700;border-top:3px solid #E95420;box-sizing:border-box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/></svg>Modelli</a>
+    <a href="Radar.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#B8B8B8;font-size:12px;border-top:3px solid transparent;box-sizing:border-box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-4"/></svg>Radar</a>
+    <a href="Impostazioni.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#B8B8B8;font-size:12px;border-top:3px solid transparent;box-sizing:border-box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Altro</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const models = [
+      { name: 'ECMWF IFS', src: 'Europeo, 9 km', max: '9°', rain: '1,0 mm' },
+      { name: 'ICON', src: 'Tedesco (DWD)', max: '10°', rain: '1,4 mm' },
+      { name: 'GFS', src: 'Americano (NOAA)', max: '8°', rain: '0,6 mm' },
+      { name: 'Météo-France', src: 'AROME / ARPEGE', max: '9°', rain: '1,2 mm' }
+    ];
+    return { models };
+  }
+}
+</script>
+</body>
+</html>
