@@ -21,6 +21,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Identificativo separato: l'APK di prova convive con le versioni firmate di release.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

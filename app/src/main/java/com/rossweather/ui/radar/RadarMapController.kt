@@ -1,6 +1,7 @@
 package com.rossweather.ui.radar
 
 import android.graphics.Color
+import androidx.core.graphics.toColorInt
 import com.rossweather.weather.SavedLocation
 import com.rossweather.weather.radar.RadarFrames
 import org.maplibre.android.camera.CameraPosition
@@ -96,7 +97,7 @@ class RadarMapController {
             style.addLayer(
                 CircleLayer(LOC_DOT, LOC_SOURCE).withProperties(
                     PropertyFactory.circleRadius(6f),
-                    PropertyFactory.circleColor(Color.parseColor("#E95420")),
+                    PropertyFactory.circleColor("#E95420".toColorInt()),
                     PropertyFactory.circleStrokeColor(Color.WHITE),
                     PropertyFactory.circleStrokeWidth(3f),
                 ),
@@ -129,8 +130,8 @@ class RadarMapController {
 
     /** Colori di fondo più vicini al mockup (grigio Yaru invece del nero dello stile). */
     private fun adaptBaseStyle(style: Style) {
-        style.getLayer("background")?.setProperties(PropertyFactory.backgroundColor(Color.parseColor("#262626")))
-        style.getLayer("water")?.setProperties(PropertyFactory.fillColor(Color.parseColor("#1A1A1A")))
+        style.getLayer("background")?.setProperties(PropertyFactory.backgroundColor("#262626".toColorInt()))
+        style.getLayer("water")?.setProperties(PropertyFactory.fillColor("#1A1A1A".toColorInt()))
     }
 
     private fun sourceId(i: Int) = "radar-src-$i"
