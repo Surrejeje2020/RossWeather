@@ -2,6 +2,7 @@ package com.rossweather.ui.today
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +57,13 @@ import com.rossweather.weather.ReliabilityLevel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayScreen(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Unit, onManageLocations: () -> Unit) {
+fun TodayScreen(
+    state: TodayState,
+    onSelect: (Long) -> Unit,
+    onRefresh: () -> Unit,
+    onManageLocations: () -> Unit,
+    onOpenModels: () -> Unit,
+) {
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
         TopBar(state, onSelect, onRefresh, onManageLocations)
         PullToRefreshBox(
@@ -65,7 +73,7 @@ fun TodayScreen(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () -> Un
         ) {
             val ui = state.ui
             when {
-                ui != null -> TodayContent(ui, state)
+                ui != null -> TodayContent(ui, state, onOpenModels)
                 state.loading || state.refreshing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                     CircularProgressIndicator(color = Yaru.Accent)
                 }
@@ -132,7 +140,7 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
 }
 
 @Composable
-private fun TodayContent(ui: TodayUi, state: TodayState) {
+private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -142,7 +150,7 @@ private fun TodayContent(ui: TodayUi, state: TodayState) {
     ) {
         Hero(ui)
         UpdatedLine(state)
-        ReliabilityCard(ui.reliability)
+        ReliabilityCard(ui.reliability, onOpenModels)
         RainCard(ui.rain)
         HoursCard(ui.hours)
         DaysCard(ui.days)
@@ -185,8 +193,9 @@ private fun UpdatedLine(state: TodayState) {
 }
 
 @Composable
-private fun ReliabilityCard(r: ReliabilityUi) {
-    YaruCard {
+private fun ReliabilityCard(r: ReliabilityUi, onClick: () -> Unit) {
+    // Tocco: apre il confronto tra modelli.
+    YaruCard(Modifier.clip(com.rossweather.ui.common.CardShape).clickable(onClickLabel = "Apri il confronto tra modelli", onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(r.title, style = MaterialTheme.typography.titleMedium)

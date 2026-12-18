@@ -44,6 +44,8 @@ import com.rossweather.AppContainer
 import com.rossweather.BuildConfig
 import com.rossweather.ui.locations.LocationsScreen
 import com.rossweather.ui.locations.LocationsViewModel
+import com.rossweather.ui.models.ModelsScreen
+import com.rossweather.ui.models.ModelsViewModel
 import com.rossweather.ui.radar.RadarScreen
 import com.rossweather.ui.radar.RadarViewModel
 import com.rossweather.ui.theme.AppIcons
@@ -66,6 +68,12 @@ fun AppNavigation(container: AppContainer) {
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
 
+    fun goTo(tab: Tab) = nav.navigate(tab.route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
     Column(Modifier.fillMaxSize().background(Yaru.Surface).statusBarsPadding().navigationBarsPadding()) {
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.weight(1f).background(Yaru.Background)) {
             composable(Tab.Today.route) {
@@ -78,6 +86,7 @@ fun AppNavigation(container: AppContainer) {
                     onSelect = vm::select,
                     onRefresh = vm::refresh,
                     onManageLocations = { nav.navigate(LOCATIONS_ROUTE) { launchSingleTop = true } },
+                    onOpenModels = { goTo(Tab.Models) },
                 )
             }
             composable(LOCATIONS_ROUTE) {
@@ -97,7 +106,19 @@ fun AppNavigation(container: AppContainer) {
                     onDeviceLocation = { vm.useDeviceLocation(it, back) },
                 )
             }
-            composable(Tab.Models.route) { ComingSoon("Confronto modelli", "Grafici con mediana e fascia min-max tra i modelli: prossima fase.") }
+            composable(Tab.Models.route) {
+                val vm: ModelsViewModel = viewModel(
+                    factory = viewModelFactory { initializer { ModelsViewModel(container.locations, container.weather) } },
+                )
+                val state by vm.state.collectAsStateWithLifecycle()
+                ModelsScreen(
+                    state,
+                    onVariable = vm::setVariable,
+                    onHorizon = vm::setHorizon,
+                    onSelect = vm::select,
+                    onHighlight = vm::toggleHighlight,
+                )
+            }
             composable(Tab.Radar.route) {
                 val vm: RadarViewModel = viewModel(
                     factory = viewModelFactory { initializer { RadarViewModel(container.radar, container.locations, container.weather) } },
@@ -118,13 +139,7 @@ fun AppNavigation(container: AppContainer) {
                 )
             }
         }
-        if (current != LOCATIONS_ROUTE) BottomBar(current) { tab ->
-            nav.navigate(tab.route) {
-                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        }
+        if (current != LOCATIONS_ROUTE) BottomBar(current, ::goTo)
     }
 }
 

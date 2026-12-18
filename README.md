@@ -3,7 +3,7 @@
 App meteo Android personale: previsioni con incertezza tra modelli, radar e widget in un'unica app.
 Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [`docs/mockup/`](docs/mockup/).
 
-<img src="docs/screenshots/oggi.png" alt="Schermata Oggi" width="300"> <img src="docs/screenshots/localita.png" alt="Schermata Località" width="300">
+<img src="docs/screenshots/oggi.png" alt="Schermata Oggi" width="300"> <img src="docs/screenshots/localita.png" alt="Schermata Località" width="300"> <img src="docs/screenshots/modelli.png" alt="Schermata Modelli" width="300">
 
 ## Stato
 
@@ -11,9 +11,9 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 |---|---|
 | Struttura progetto (Kotlin, Compose, MVVM, Room, DataStore, Retrofit) | fatto |
 | Schermata **Oggi** con dati reali Open-Meteo, cache offline, affidabilità tra modelli | fatto |
-| Navigazione in basso (Oggi, Modelli, Radar, Altro) | fatto, le altre tre schermate sono segnaposto |
+| Navigazione in basso (Oggi, Modelli, Radar, Altro) | fatto; Altro mostra per ora solo attribuzioni e versione |
 | Località: ricerca per nome, posizione GPS, elenco con ordinamento ed eliminazione | fatto, da provare su telefono |
-| Confronto modelli (grafici fascia min-max) | da fare |
+| Confronto modelli: mediana e fascia min-max, dettaglio per modello al tocco, divergenze | fatto, da provare su telefono |
 | Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
 | Widget, notifiche, aggiornamento dall'app | da fare |
 
@@ -45,6 +45,15 @@ I nomi dei modelli sono in `WeatherModel` (verificati sull'API il 18/12/2026). M
 **Affidabilità del giorno**: media tra l'intervallo delle massime e quello delle minime dei modelli. Alta fino a 2,5 °C (con almeno 3 modelli), media fino a 4,5 °C, poi bassa. Soglie empiriche, in `Reliability.kt`.
 
 La cache è il JSON del modello dati unico in Room: la schermata parte subito dagli ultimi dati e si aggiorna in background se hanno più di 15 minuti. Senza rete mostra i dati salvati con l'orario.
+
+## Modelli
+
+Temperatura, pioggia o vento, nelle prossime 48 ore (orario) o nei prossimi 14 giorni (giornaliero: massima, somma della pioggia, raffica massima del vento orario). La linea è la mediana, la fascia va dal minimo al massimo dei modelli e compare solo dove ce ne sono almeno due: a 14 giorni si restringe quando Météo-France e poi ICON finiscono.
+
+- Tocco o trascinamento sul grafico: valori di ogni modello in quell'istante; la tabella passa a quel giorno.
+- Tocco su una riga della tabella: la linea di quel modello viene evidenziata in bianco.
+- **Dove i modelli divergono**: per temperatura e vento cerca il modello che si discosta dalla mediana degli altri (soglie 3 °C e 15 km/h, per almeno 3 ore di fila) e dice da quando; per la pioggia confronta i totali del periodo, solo tra i modelli che coprono almeno l'80% della finestra. Logica in `ModelsPresenter.kt`, con test sui dati reali.
+- La card Affidabilità nella schermata Oggi apre questa schermata.
 
 ## Località
 
