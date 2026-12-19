@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // versionCode deve crescere sempre: serve all'aggiornamento dall'app.
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
         // Dove l'app cerca le nuove versioni (repository pubblico: nessun token).
         buildConfigField("String", "UPDATE_URL", "\"https://github.com/surrejeje2020/rossweather/releases/latest/download/latest.json\"")
     }

@@ -52,13 +52,14 @@ fun ModelsScreen(
     onSelect: (Int?) -> Unit,
     onHighlight: (WeatherModel) -> Unit,
 ) {
+    val border = Yaru.Border
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .height(56.dp)
                 .background(Yaru.Surface)
-                .drawBehind { drawLine(Yaru.Border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+                .drawBehind { drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
@@ -221,7 +222,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         label,
         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
-        color = Yaru.Text,
+        color = if (selected) Yaru.OnAccent else Yaru.Text,
         modifier = Modifier
             .height(44.dp)
             .background(if (selected) Yaru.AccentButton else Yaru.Surface, shape)

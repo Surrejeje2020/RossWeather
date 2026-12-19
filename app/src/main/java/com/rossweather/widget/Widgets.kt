@@ -23,6 +23,7 @@ import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -45,11 +46,12 @@ import com.rossweather.MainActivity
 import com.rossweather.R
 import com.rossweather.weather.WeatherIconKind
 
-private val White = ColorProvider(Color(0xFFFFFFFF))
-private val Secondary = ColorProvider(Color(0xFFB8B8B8))
-private val Accent = ColorProvider(Color(0xFFE95420))
+// Coppie giorno/notte: il widget segue il tema del telefono (stessi valori di res/values*/widget_colors.xml).
+private val Primary = ColorProvider(day = Color(0xFF262626), night = Color(0xFFFFFFFF))
+private val Secondary = ColorProvider(day = Color(0xFF666666), night = Color(0xFFB8B8B8))
+private val Accent = ColorProvider(day = Color(0xFFE95420), night = Color(0xFFE95420))
 
-private fun style(size: TextUnit, color: ColorProvider = White, bold: Boolean = false, medium: Boolean = false) =
+private fun style(size: TextUnit, color: ColorProvider = Primary, bold: Boolean = false, medium: Boolean = false) =
     TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Bold else if (medium) FontWeight.Medium else FontWeight.Normal)
 
 fun weatherIcon(kind: WeatherIconKind): Int = when (kind) {
@@ -193,7 +195,7 @@ fun ColumnScope.HoursContent(data: WidgetData?) {
                     Spacer(GlanceModifier.height(4.dp))
                     val icon = h.icon
                     if (icon != null) {
-                        Image(ImageProvider(weatherIcon(icon)), null, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(White))
+                        Image(ImageProvider(weatherIcon(icon)), null, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(Primary))
                     } else {
                         Spacer(GlanceModifier.size(20.dp))
                     }

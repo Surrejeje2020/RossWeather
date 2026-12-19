@@ -58,6 +58,7 @@ fun LocationsScreen(
     onMove: (Long, Int) -> Unit,
     onDeviceLocation: (Boolean) -> Unit,
 ) {
+    val border = Yaru.Border
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         onDeviceLocation(granted)
     }
@@ -67,7 +68,7 @@ fun LocationsScreen(
                 .fillMaxWidth()
                 .height(56.dp)
                 .background(Yaru.Surface)
-                .drawBehind { drawLine(Yaru.Border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+                .drawBehind { drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

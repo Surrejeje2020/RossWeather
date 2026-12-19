@@ -69,6 +69,7 @@ fun RadarScreen(
 
 @Composable
 private fun RadarTopBar(state: RadarState, onReload: () -> Unit) {
+    val border = Yaru.Border
     val src = state.frames?.source
     val subtitle = when {
         state.loading && state.frames == null -> "Loading…"
@@ -84,7 +85,7 @@ private fun RadarTopBar(state: RadarState, onReload: () -> Unit) {
             .fillMaxWidth()
             .height(56.dp)
             .background(Yaru.Surface)
-            .drawBehind { drawLine(Yaru.Border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .drawBehind { drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -164,7 +165,7 @@ private fun Controls(state: RadarState, onTogglePlay: () -> Unit, onSeek: (Int) 
                 Icon(
                     if (state.playing) AppIcons.Pause else AppIcons.Play,
                     if (state.playing) "Pause animation" else "Play animation",
-                    tint = Color.White,
+                    tint = Yaru.OnAccent,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -177,7 +178,7 @@ private fun Controls(state: RadarState, onTogglePlay: () -> Unit, onSeek: (Int) 
                     steps = (frames.size - 2).coerceAtLeast(0),
                     enabled = frames.size > 1,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
+                        thumbColor = if (Yaru.isDark) Color.White else Yaru.Accent,
                         activeTrackColor = Yaru.Accent,
                         inactiveTrackColor = Yaru.Border,
                         activeTickColor = Color.Transparent,

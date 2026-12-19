@@ -17,6 +17,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
 | Aggiornamento dall'app (GitHub Releases, SHA-256, PackageInstaller) e GitHub Action di rilascio | fatto, prima release da pubblicare |
 | Widget Home: Meteo attuale, Affidabilità oggi, Prossime ore (Glance) | fatto, da provare su telefono |
+| Tema chiaro e scuro che segue il telefono (app e widget); testi dell'app in inglese | fatto, da provare su telefono |
 | Notifiche meteo, allerte, impostazioni | da fare |
 
 ## Struttura
@@ -53,7 +54,7 @@ La cache è il JSON del modello dati unico in Room: la schermata parte subito da
 Temperatura, pioggia o vento, nelle prossime 48 ore (orario) o nei prossimi 14 giorni (giornaliero: massima, somma della pioggia, raffica massima del vento orario). La linea è la mediana, la fascia va dal minimo al massimo dei modelli e compare solo dove ce ne sono almeno due: a 14 giorni si restringe quando Météo-France e poi ICON finiscono.
 
 - Tocco o trascinamento sul grafico: valori di ogni modello in quell'istante; la tabella passa a quel giorno.
-- Tocco su una riga della tabella: la linea di quel modello viene evidenziata in bianco.
+- Tocco su una riga della tabella: la linea di quel modello viene evidenziata (bianca col tema scuro, scura col tema chiaro).
 - **Dove i modelli divergono**: per temperatura e vento cerca il modello che si discosta dalla mediana degli altri (soglie 3 °C e 15 km/h, per almeno 3 ore di fila) e dice da quando; per la pioggia confronta i totali del periodo, solo tra i modelli che coprono almeno l'80% della finestra. Logica in `ModelsPresenter.kt`, con test sui dati reali.
 - La card Affidabilità nella schermata Oggi apre questa schermata.
 
@@ -88,6 +89,14 @@ Serve JDK 17+ e l'Android SDK (compileSdk 37.2).
 ./gradlew :app:assembleDebug       # APK in app/build/outputs/apk/debug/
 scripts/release.sh                 # APK firmato + latest.json in dist/ (serve il keystore)
 ```
+
+## Tema e lingua
+
+- L'app segue il tema del telefono: chiaro di giorno, scuro di notte se il telefono è impostato così. Le due palette Yaru sono in `ui/theme/Theme.kt` (`YaruDark` dal mockup, `YaruLight` con lo stesso arancio; per il testo arancio su fondo chiaro si usa una tonalità più scura, leggibile).
+- Il fondo della finestra all'avvio viene da `res/values/themes.xml` e `res/values-night/themes.xml`; le barre di sistema si adattano da sole.
+- La mappa del radar resta scura in entrambi i temi: i colori della pioggia si leggono meglio su fondo scuro.
+- I widget usano coppie di colori giorno/notte (`Widgets.kt`, `res/values*/widget_colors.xml`).
+- Tutti i testi dell'app (schermate, widget, notifiche, errori, note di rilascio) sono in inglese; README e commenti nel codice restano in italiano.
 
 ## Widget
 

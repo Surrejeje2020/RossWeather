@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -93,7 +94,7 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
             .fillMaxWidth()
             .height(56.dp)
             .background(Yaru.Surface)
-            .bottomBorder()
+            .bottomBorder(Yaru.Border)
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -344,7 +345,7 @@ private fun ReliabilityPill(level: ReliabilityLevel?, modifier: Modifier) {
     Text(
         level.label,
         fontSize = 12.sp,
-        color = Yaru.Text,
+        color = if (level == ReliabilityLevel.LOW) Yaru.OnAccent else Yaru.Text,
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.labelSmall,
         modifier = modifier.background(bg, shape).border(1.dp, border, shape).padding(vertical = 2.dp),
@@ -396,6 +397,6 @@ private fun EmptyState(error: String?, onRefresh: () -> Unit) {
     }
 }
 
-private fun Modifier.bottomBorder() = drawBehind {
-    drawLine(Yaru.Border, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx())
+private fun Modifier.bottomBorder(color: Color) = drawBehind {
+    drawLine(color, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx())
 }

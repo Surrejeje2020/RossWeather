@@ -44,6 +44,11 @@ fun BandChart(
     val n = chart.points.size
     val labelStyle = TextStyle(fontFamily = UbuntuSans, fontSize = 11.sp, color = Yaru.TextSecondary)
     val axisWidth = 30.dp
+    val border = Yaru.Border
+    val accent = Yaru.Accent
+    val accentText = Yaru.AccentText
+    val textColor = Yaru.Text
+    val textSecondary = Yaru.TextSecondary
     fun indexAt(x: Float, width: Float, left: Float): Int =
         (((x - left) / (width - left)) * (n - 1)).roundToInt().coerceIn(0, n - 1)
 
@@ -75,7 +80,7 @@ fun BandChart(
 
         // Griglia e asse y.
         chart.yTicks.forEach { t ->
-            drawLine(Yaru.Border, Offset(left, y(t)), Offset(size.width, y(t)), 1f)
+            drawLine(border, Offset(left, y(t)), Offset(size.width, y(t)), 1f)
             val txt = if (t % 1.0 == 0.0) t.roundToInt().toString() else t.toString().replace('.', ',')
             drawLabel(measurer, txt + if (chart.unit == "°") "°" else "", labelStyle, Offset(0f, y(t) - 7.dp.toPx()))
         }
@@ -94,27 +99,27 @@ fun BandChart(
                 for (i in b downTo a) lineTo(x(i), y(chart.points[i].min!!))
                 close()
             }
-            drawPath(band, Yaru.Accent.copy(alpha = 0.28f))
+            drawPath(band, accent.copy(alpha = 0.28f))
         }
 
         // Linee dei singoli modelli: con un istante selezionato (tenui) o con un modello evidenziato.
         chart.models.forEach { m ->
             val isHighlighted = m == highlighted
             if (selectedIndex == null && !isHighlighted) return@forEach
-            val color = if (isHighlighted) Yaru.Text else Yaru.TextSecondary.copy(alpha = 0.45f)
+            val color = if (isHighlighted) textColor else textSecondary.copy(alpha = 0.45f)
             drawSeries(chart.points.map { it.values[m] }, ::x, ::y, color, if (isHighlighted) 2.dp.toPx() else 1.dp.toPx())
         }
 
         // Mediana.
-        drawSeries(chart.points.map { it.median }, ::x, ::y, Yaru.AccentText, 2.5.dp.toPx())
+        drawSeries(chart.points.map { it.median }, ::x, ::y, accentText, 2.5.dp.toPx())
 
         // Istante selezionato.
         selectedIndex?.takeIf { it in 0 until n }?.let { i ->
             drawLine(
-                Yaru.TextSecondary, Offset(x(i), top), Offset(x(i), bottom), 1.dp.toPx(),
+                textSecondary, Offset(x(i), top), Offset(x(i), bottom), 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
             )
-            chart.points[i].median?.let { drawCircle(Yaru.AccentText, 4.dp.toPx(), Offset(x(i), y(it))) }
+            chart.points[i].median?.let { drawCircle(accentText, 4.dp.toPx(), Offset(x(i), y(it))) }
         }
     }
 }

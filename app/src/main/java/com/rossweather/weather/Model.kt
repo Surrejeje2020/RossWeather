@@ -94,9 +94,9 @@ data class ModelForecast(
  */
 @Serializable
 enum class WeatherModel(val apiId: String, val label: String, val description: String) {
-    ECMWF("ecmwf_ifs", "ECMWF IFS", "Europeo, 9 km"),
-    ICON("icon_seamless", "ICON", "Tedesco (DWD)"),
-    GFS("gfs_seamless", "GFS", "Americano (NOAA)"),
+    ECMWF("ecmwf_ifs", "ECMWF IFS", "European, 9 km"),
+    ICON("icon_seamless", "ICON", "German (DWD)"),
+    GFS("gfs_seamless", "GFS", "American (NOAA)"),
     METEO_FRANCE("meteofrance_seamless", "Météo-France", "AROME / ARPEGE"),
 }
 

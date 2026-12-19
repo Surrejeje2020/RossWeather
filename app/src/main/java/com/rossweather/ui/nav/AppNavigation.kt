@@ -187,12 +187,14 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
 /** Barra in basso 64 dp, 4 voci, voce attiva con riga arancione sopra (come nel mockup). */
 @Composable
 private fun BottomBar(current: String?, badge: Tab?, onSelect: (Tab) -> Unit) {
+    val border = Yaru.Border
+    val accent = Yaru.Accent
     Row(
         Modifier
             .fillMaxWidth()
             .height(64.dp)
             .background(Yaru.Surface)
-            .drawBehind { drawLine(Yaru.Border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
+            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
     ) {
         Tab.entries.forEach { tab ->
             val selected = current == tab.route
@@ -204,7 +206,7 @@ private fun BottomBar(current: String?, badge: Tab?, onSelect: (Tab) -> Unit) {
                     .semantics { this.selected = selected }
                     .clickable(role = Role.Tab) { onSelect(tab) }
                     .drawBehind {
-                        if (selected) drawRect(Yaru.Accent, size = size.copy(height = 3.dp.toPx()))
+                        if (selected) drawRect(accent, size = size.copy(height = 3.dp.toPx()))
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -278,11 +280,12 @@ private fun MoreRoute(updates: UpdateManager) {
 /** Avviso sopra la barra in basso, solo nella schermata Oggi. */
 @Composable
 private fun UpdateBanner(versionName: String, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val border = Yaru.Border
     Row(
         Modifier
             .fillMaxWidth()
             .background(Yaru.Surface)
-            .drawBehind { drawLine(Yaru.Border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
             .clickable(onClickLabel = "Open updates", onClick = onOpen)
             .heightIn(min = 48.dp)
             .padding(start = 16.dp),

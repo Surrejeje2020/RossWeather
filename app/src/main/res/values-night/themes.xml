@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.RossWeather" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF1F1F1F</item>
+    </style>
+</resources>

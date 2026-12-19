@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colori dei widget, tema chiaro (il tema scuro è in values-night). -->
+<resources>
+    <color name="widget_background">#F2FFFFFF</color>
+    <color name="widget_text">#FF262626</color>
+    <color name="widget_text_secondary">#FF666666</color>
+    <color name="widget_accent">#FFE95420</color>
+    <color name="widget_dim">#FFDEDEDE</color>
+</resources>

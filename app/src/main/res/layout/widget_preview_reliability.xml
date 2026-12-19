@@ -12,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Reliability today"
-        android:textColor="#FFB8B8B8"
+        android:textColor="@color/widget_text_secondary"
         android:textSize="14sp" />
     <Space
         android:layout_width="0dp"
@@ -22,14 +22,14 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="High"
-        android:textColor="#FFFFFFFF"
+        android:textColor="@color/widget_text"
         android:textSize="32sp"
         android:textStyle="bold" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="4 of 4 models agree within ±1.5°"
-        android:textColor="#FFB8B8B8"
+        android:textColor="@color/widget_text_secondary"
         android:textSize="13sp" />
     <Space
         android:layout_width="0dp"
@@ -39,6 +39,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="●●●"
-        android:textColor="#FFE95420"
+        android:textColor="@color/widget_accent"
         android:textSize="14sp" />
 </LinearLayout>

@@ -61,13 +61,14 @@ class MoreActions(
 
 @Composable
 fun MoreScreen(ui: MoreUi, actions: MoreActions) {
+    val border = Yaru.Border
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(56.dp)
                 .background(Yaru.Surface)
-                .drawBehind { drawLine(Yaru.Border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+                .drawBehind { drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart,
         ) { Text("More", style = MaterialTheme.typography.titleLarge) }
@@ -216,7 +217,7 @@ private fun Button(text: String, primary: Boolean = true, onClick: () -> Unit) {
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-        color = Yaru.Text,
+        color = if (primary) Yaru.OnAccent else Yaru.Text,
         modifier = Modifier
             .heightIn(min = 44.dp)
             .background(if (primary) Yaru.AccentButton else Yaru.Surface, shape)
