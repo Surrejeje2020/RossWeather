@@ -103,9 +103,9 @@ Solo la versione firmata (`release`, pacchetto `com.rossweather`) si aggiorna da
 
 1. Aumentare `versionCode` e `versionName` in `app/build.gradle.kts`.
 2. Scrivere le note in `note-di-rilascio/<versionName>.md` (finiscono nell'app e nella release).
-3. Fare push di un tag `v<versionName>`, per esempio `v0.4.0`.
+3. Fare push di un tag `v<versionName>`, per esempio `v0.4.0`, oppure creare la release dal sito di GitHub (Releases → Draft a new release) con un tag nuovo `v<versionName>` e come destinazione il branch che contiene il codice. Nel secondo caso l'Action aggiunge i file alla release appena pubblicata.
 
-La GitHub Action `.github/workflows/release.yml` esegue i test, lancia `scripts/release.sh` (APK firmato, verifica con apksigner, SHA-256, `latest.json`) e crea la release con APK, `.sha256` e `latest.json`. Lo script si ferma se il tag non corrisponde a versionName, se mancano le note, se l'APK non è firmato o se versionCode non supera quello già pubblicato.
+La GitHub Action `.github/workflows/release.yml` esegue i test, lancia `scripts/release.sh` (APK firmato, verifica con apksigner, SHA-256, `latest.json`) e crea la release (o completa quella pubblicata dal sito) con APK, `.sha256` e `latest.json`. Lo script si ferma se il tag non corrisponde a versionName, se mancano le note, se l'APK non è firmato o se versionCode non supera quello già pubblicato.
 
 **Firma.** Il keystore di release non è nel repository. L'Action lo prende da due segreti del repository (Settings → Secrets and variables → Actions): `ROSSWEATHER_KEYSTORE_BASE64` (il file `.jks` in base64) e `ROSSWEATHER_KEYSTORE_PASSWORD`. Alias `rossweather`. Impronta SHA-256 del certificato: `e7:6a:8e:56:47:0b:82:9a:c6:a4:8d:f5:ac:32:8c:20:86:62:4f:b0:0c:71:c8:27:8e:3e:34:46:19:6c:8b:04`. Se il keystore si perde, le versioni future non potranno aggiornare quella installata (servirà disinstallare e reinstallare).
 

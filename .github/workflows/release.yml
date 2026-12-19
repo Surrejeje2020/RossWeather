@@ -1,4 +1,7 @@
-# Pubblica una versione: si avvia con il push di un tag v<versionName>, per esempio v0.4.0.
+# Pubblica una versione. Si avvia in due modi:
+#   - push di un tag v<versionName>, per esempio v0.4.0 (la release viene creata qui);
+#   - release pubblicata dal sito di GitHub con un tag nuovo v<versionName>, puntato sul branch
+#     che contiene il codice (APK, hash e latest.json vengono aggiunti alla release esistente).
 # Segreti del repository (Settings → Secrets and variables → Actions):
 #   ROSSWEATHER_KEYSTORE_BASE64   il keystore di release codificato in base64
 #   ROSSWEATHER_KEYSTORE_PASSWORD la sua password
@@ -7,9 +10,16 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
+
+# Una release dal sito può generare sia l'evento della release sia quello del tag: una corsa alla volta.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -49,8 +59,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 dist/latest.json \
-            --title "RossWeather ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 dist/latest.json --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "RossWeather ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 dist/latest.json \
+              --title "RossWeather ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
+          fi
 
       - name: Pulizia keystore
         if: always()
