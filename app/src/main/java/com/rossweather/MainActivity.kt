@@ -1,6 +1,14 @@
 package com.rossweather
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -14,6 +22,8 @@ class MainActivity : ComponentActivity() {
     /** Schermata da aprire chiesta da una notifica (consumata dalla navigazione). */
     private val openRequest = MutableStateFlow<String?>(null)
 
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -22,8 +32,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as RossWeatherApp).container
         if (savedInstanceState == null) openRequest.value = intent.getStringExtra(EXTRA_OPEN)
+        if (savedInstanceState == null) askNotificationsOnce(container)
         setContent {
             RossWeatherTheme { AppNavigation(container, openRequest) }
+        }
+    }
+
+    /** Android 13+: una sola richiesta, al primo avvio; poi si accendono da More → Notifications. */
+    private fun askNotificationsOnce(container: AppContainer) {
+        if (Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) return
+        lifecycleScope.launch {
+            if (container.settings.notificationPermissionAsked.first()) return@launch
+            container.settings.setNotificationPermissionAsked()
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 

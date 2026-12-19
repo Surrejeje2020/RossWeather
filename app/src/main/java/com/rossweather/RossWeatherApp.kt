@@ -1,6 +1,7 @@
 package com.rossweather
 
 import android.app.Application
+import com.rossweather.notify.NotificationScheduler
 import com.rossweather.update.UpdateWorker
 import com.rossweather.widget.WidgetSource
 import com.rossweather.widget.WidgetUpdater
@@ -27,9 +28,21 @@ class RossWeatherApp : Application() {
         MapLibre.getInstance(this)
         HttpRequestUtil.setOkHttpClient(container.mapOkHttp)
         keepWidgetsInSync()
+        keepNotificationsScheduled()
         if (container.updates.enabled) {
             container.updates.onAppStart()
             UpdateWorker.schedule(this)
+        }
+    }
+
+    /** Controlli in background (pioggia, riepilogo, allerte) accesi o spenti come nelle impostazioni. */
+    private fun keepNotificationsScheduled() {
+        appScope.launch {
+            var first = true
+            container.settings.notifications.distinctUntilChanged().collect {
+                NotificationScheduler.apply(this@RossWeatherApp, it, first)
+                first = false
+            }
         }
     }
 

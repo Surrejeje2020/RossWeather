@@ -9,7 +9,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rossweather.RossWeatherApp
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -51,18 +50,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             return Result.success()
         }
         val c = (applicationContext as RossWeatherApp).container
-        c.locations.selected.first()?.let { loc ->
-            val age = System.currentTimeMillis() - (c.weather.cachedAt(loc.id) ?: 0L)
-            if (age > TimeUnit.MINUTES.toMillis(25)) {
-                try {
-                    c.weather.refresh(loc)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Senza rete restano i dati in cache.
-                }
-            }
-        }
+        c.locations.selected.first()?.let { c.weather.refreshIfStale(it, TimeUnit.MINUTES.toMillis(25)) }
         WidgetUpdater.updateAll(applicationContext)
         return Result.success()
     }

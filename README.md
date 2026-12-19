@@ -18,7 +18,8 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Aggiornamento dall'app (GitHub Releases, SHA-256, PackageInstaller) e GitHub Action di rilascio | fatto, prima release da pubblicare |
 | Widget Home: Meteo attuale, Affidabilità oggi, Prossime ore (Glance) | fatto, da provare su telefono |
 | Tema chiaro e scuro che segue il telefono (app e widget); testi dell'app in inglese | fatto, da provare su telefono |
-| Notifiche meteo, allerte, impostazioni | da fare |
+| Notifiche: pioggia in arrivo, riepilogo mattutino, allerte della Protezione Civile (con card in Oggi) | fatto, da provare su telefono |
+| Impostazioni (unità), dettaglio giorno | da fare |
 
 ## Struttura
 
@@ -34,6 +35,8 @@ app/src/main/java/com/rossweather/
   data/radar/     provider Radar-DPC e RainViewer, ricolorazione dei tile per MapLibre
   ui/radar/       schermata Radar: mappa, animazione, legenda
   ui/nav/         barra in basso e navigazione
+  alerts/         allerte DPC: parser CAP, zone di allerta, testi
+  notify/         notifiche: pioggia, riepilogo, allerte (WorkManager)
 ```
 
 ## Dati
@@ -90,6 +93,18 @@ Serve JDK 17+ e l'Android SDK (compileSdk 37.2).
 scripts/release.sh                 # APK firmato + latest.json in dist/ (serve il keystore)
 ```
 
+## Notifiche
+
+Si accendono e spengono in **More → Notifications** (su Android 13+ l'app chiede il permesso una volta al primo avvio; se negato, "Turn on" porta alle impostazioni di sistema). Valgono per la località selezionata. Tre canali separati, regolabili anche dalle impostazioni di Android.
+
+- **Rain on the way** (attiva di default): ogni 30 minuti `RainWorker` aggiorna i dati a 15 minuti e notifica se adesso è asciutto e la pioggia arriva entro un'ora ("Light rain in about 30 min"). Al massimo una ogni 3 ore, niente dalle 23 alle 7 (ora del telefono), niente se i dati hanno più di 45 minuti. Logica in `RainCheck.kt`.
+- **Morning summary** (spenta di default, ora a scelta, 07:30): minima e massima, cielo, da che ora piove, affidabilità ed eventuale allerta. Una volta al giorno; se il telefono la ritarda di oltre 3 ore si salta. Logica in `MorningSummary.kt`.
+- **Official alerts** (attiva di default, soglia gialla o arancione): Bollettino di criticità nazionale della Protezione Civile (rischio idrogeologico, idraulico, temporali; oggi e domani). Comprende le valutazioni delle Regioni, quindi anche di ARPA Piemonte. Fuori dall'Italia non ci sono allerte.
+  - `AlertsWorker` ogni 3 ore chiede all'API di GitHub l'ultimo commit di [pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica](https://github.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica) che tocca `files/xml`; se è nuovo scarica lo zip del giorno (circa 5 KB) e legge il file CAP. Niente token: l'API pubblica concede 60 richieste l'ora.
+  - Le zone di allerta (187) sono incluse nell'app, semplificate a ~400 m: `app/src/main/assets/alert_zones.json`, generato da `scripts/alert_zones.py` (mappa topojson del bollettino più i codici zona ricavati dai CAP). Se le zone cambiano, si rigenera.
+  - Una notifica per giorno, ripetuta solo se compare un rischio o un livello nuovo. La schermata Oggi mostra le allerte in una card.
+- In background si scarica solo la previsione principale; il confronto tra modelli si riscarica ogni 6 ore o quando si apre l'app.
+
 ## Tema e lingua
 
 - L'app segue il tema del telefono: chiaro di giorno, scuro di notte se il telefono è impostato così. Le due palette Yaru sono in `ui/theme/Theme.kt` (`YaruDark` dal mockup, `YaruLight` con lo stesso arancio; per il testo arancio su fondo chiaro si usa una tonalità più scura, leggibile).
@@ -141,5 +156,6 @@ keyAlias=rossweather
 
 - Dati meteo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso non commerciale.
 - Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
+- Allerte: Dipartimento della Protezione Civile, Bollettino di criticità nazionale, CC BY 4.0.
 - Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.
 - Font Ubuntu Sans: Ubuntu Font Licence 1.0, testo in [`licenses/`](licenses/UBUNTU-FONT-LICENCE.txt).

@@ -2,6 +2,8 @@ package com.rossweather
 
 import android.content.Context
 import androidx.room.Room
+import com.rossweather.alerts.AlertZones
+import com.rossweather.alerts.AlertsRepository
 import com.rossweather.data.AndroidDeviceLocator
 import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
@@ -67,6 +69,11 @@ class AppContainer(context: Context) {
 
     /** Giorno da mostrare in Modelli quando lo si apre da Oggi ("2026-12-26"). */
     val modelsFocus = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** Allerte della Protezione Civile: bollettino CAP quotidiano e zone incluse nell'app. */
+    val alerts = AlertsRepository(okHttp, json, settings, zonesLoader = {
+        AlertZones.parse(context.assets.open("alert_zones.json").bufferedReader().use { it.readText() })
+    })
 
     /** Aggiornamenti dall'app (GitHub Releases). */
     val updates = UpdateManager(context, okHttp, json, settings)

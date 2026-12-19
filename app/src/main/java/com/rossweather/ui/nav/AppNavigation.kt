@@ -1,6 +1,19 @@
 package com.rossweather.ui.nav
 
 import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
+import com.rossweather.data.local.NotificationSettings
+import com.rossweather.ui.more.NotificationActions
+import com.rossweather.ui.more.NotificationsUi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,7 +33,6 @@ import com.rossweather.MainActivity
 import com.rossweather.ui.more.MoreActions
 import com.rossweather.ui.more.MoreScreen
 import com.rossweather.ui.more.MoreUi
-import com.rossweather.update.UpdateManager
 import com.rossweather.update.UpdateState
 import com.rossweather.update.UpdateWorker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,7 +128,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.weight(1f).background(Yaru.Background)) {
             composable(Tab.Today.route) {
                 val vm: TodayViewModel = viewModel(
-                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator) } },
+                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 TodayScreen(
@@ -174,7 +186,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                     onVisible = vm::reloadIfStale,
                 )
             }
-            composable(Tab.More.route) { MoreRoute(updates) }
+            composable(Tab.More.route) { MoreRoute(container) }
         }
         val update = available
         if (current == Tab.Today.route && update != null && !bannerDismissed) {
@@ -239,15 +251,30 @@ private fun BottomBar(current: String?, badge: Tab?, onSelect: (Tab) -> Unit) {
 
 /** Schermata Altro: stato aggiornamenti, permesso notifiche, attribuzioni. */
 @Composable
-private fun MoreRoute(updates: UpdateManager) {
+private fun MoreRoute(container: AppContainer) {
+    val updates = container.updates
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val state by updates.state.collectAsStateWithLifecycle()
     val available by updates.available.collectAsStateWithLifecycle(null)
     val lastCheck by updates.lastCheck.collectAsStateWithLifecycle(null)
+    val notifySettings by container.settings.notifications.collectAsStateWithLifecycle(NotificationSettings())
+    val selected by container.locations.selected.collectAsStateWithLifecycle(null)
+    val covered by produceState<Boolean?>(null, selected?.id) {
+        value = selected?.let { loc -> withContext(Dispatchers.Default) { container.alerts.zones.zoneAt(loc.latitude, loc.longitude) != null } }
+    }
     var notifyAllowed by remember { mutableStateOf(UpdateWorker.canNotify(context)) }
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         notifyAllowed = UpdateWorker.canNotify(context)
         onPauseOrDispose { }
+    }
+    val openSystemSettings = {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        }
     }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notifyAllowed = granted && UpdateWorker.canNotify(context)
@@ -260,7 +287,7 @@ private fun MoreRoute(updates: UpdateManager) {
             state = state,
             available = available,
             lastCheck = lastCheck,
-            canAskNotifications = updates.enabled && Build.VERSION.SDK_INT >= 33 && !notifyAllowed,
+            notifications = NotificationsUi(notifySettings, notifyAllowed, selected?.name, covered),
         ),
         MoreActions(
             onCheck = updates::checkNow,
@@ -270,9 +297,26 @@ private fun MoreRoute(updates: UpdateManager) {
             onConfirmInstall = {
                 (state as? UpdateState.NeedsConfirmation)?.intent?.let { runCatching { context.startActivity(it) } }
             },
-            onAskNotifications = {
-                if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            },
+            notifications = NotificationActions(
+                onChange = { change -> scope.launch { container.settings.updateNotifications(change) } },
+                // Prima volta: richiesta di Android; se negato o spento a mano, le impostazioni di sistema.
+                onAllow = {
+                    val granted = Build.VERSION.SDK_INT < 33 ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    if (!granted && !askedOnce) {
+                        askedOnce = true
+                        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        openSystemSettings()
+                    }
+                },
+                onPickTime = {
+                    val m = notifySettings.summaryMinutes
+                    TimePickerDialog(context, { _, h, min ->
+                        scope.launch { container.settings.updateNotifications { it.copy(summaryMinutes = h * 60 + min) } }
+                    }, m / 60, m % 60, true).show()
+                },
+            ),
         ),
     )
 }

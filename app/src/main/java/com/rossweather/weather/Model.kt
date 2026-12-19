@@ -25,6 +25,8 @@ data class Forecast(
     val minutely15: List<MinutelyPoint>,
     /** Serie per singolo modello, usate per incertezza e affidabilità. */
     val models: List<ModelForecast>,
+    /** Quando è stato scaricato il confronto tra modelli (i lavori in background a volte non lo riscaricano). */
+    val modelsFetchedAtMillis: Long? = null,
 )
 
 @Serializable

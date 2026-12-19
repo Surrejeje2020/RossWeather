@@ -46,8 +46,7 @@ data class MoreUi(
     val state: UpdateState,
     val available: UpdateInfo?,
     val lastCheck: Long?,
-    /** false: non serve chiedere (Android < 13 o già concesso). */
-    val canAskNotifications: Boolean,
+    val notifications: NotificationsUi,
 )
 
 class MoreActions(
@@ -56,7 +55,7 @@ class MoreActions(
     val onCancel: () -> Unit,
     val onGrantInstall: () -> Unit,
     val onConfirmInstall: () -> Unit,
-    val onAskNotifications: () -> Unit,
+    val notifications: NotificationActions,
 )
 
 @Composable
@@ -77,6 +76,11 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Section("Notifications")
+            YaruCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                NotificationsCard(ui.notifications, actions.notifications)
+            }
+
             Section("Updates")
             YaruCard { UpdateCard(ui, actions) }
 
@@ -85,6 +89,8 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
                 Attribution("Forecasts and places", "Open-Meteo.com, CC BY 4.0 licence. Models ECMWF IFS, DWD ICON, NOAA GFS, Météo-France.")
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Radar", "Radar-DPC – Italian Civil Protection Department, CC BY-SA 4.0 licence. Backup: RainViewer.")
+                HorizontalDivider(color = Yaru.Border)
+                Attribution("Alerts", "Italian Civil Protection Department, national criticality bulletin, CC BY 4.0 licence.")
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Map", "OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors.")
                 HorizontalDivider(color = Yaru.Border)
@@ -165,16 +171,6 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
                 Spacer(Modifier.height(10.dp))
                 Button("Check for updates", primary = false, onClick = actions.onCheck)
             }
-        }
-    }
-    if (ui.canAskNotifications) {
-        HorizontalDivider(color = Yaru.Border, modifier = Modifier.padding(top = 12.dp))
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.onAskNotifications).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Notify me when a new version is out", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            Text("Turn on", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
         }
     }
 }

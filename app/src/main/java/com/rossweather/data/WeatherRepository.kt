@@ -35,8 +35,11 @@ class WeatherRepository(
      * Due chiamate in parallelo: "best match" per il meteo attuale e le probabilità di pioggia
      * (non tutti i modelli singoli le forniscono), più una chiamata con il parametro `models`
      * per il confronto. Se fallisce solo quella multi-modello, si salva comunque il resto.
+     *
+     * [withModels] false (lavori in background, ogni mezz'ora): solo la prima chiamata, i modelli restano
+     * quelli della cache. Meno dati e batteria; il confronto si aggiorna quando si apre l'app.
      */
-    suspend fun refresh(location: SavedLocation) = coroutineScope {
+    suspend fun refresh(location: SavedLocation, withModels: Boolean = true) = coroutineScope {
         val main = async {
             api.forecast(
                 latitude = location.latitude,
@@ -49,6 +52,7 @@ class WeatherRepository(
             )
         }
         val multi = async {
+            if (!withModels) return@async null
             runCatching<JsonObject> {
                 api.multiModel(
                     latitude = location.latitude,
@@ -63,8 +67,34 @@ class WeatherRepository(
         val forecast = OpenMeteoParser.parse(main.await(), multi.await(), models, now)
         val previous = cacheDao.get(location.id)?.let { decode(it.json) }
         // Se la chiamata multi-modello è fallita, si tengono i modelli della cache precedente.
-        val merged = if (forecast.models.isEmpty() && previous != null) forecast.copy(models = previous.models) else forecast
+        val merged = when {
+            forecast.models.isNotEmpty() -> forecast.copy(modelsFetchedAtMillis = now)
+            previous != null -> forecast.copy(models = previous.models, modelsFetchedAtMillis = previous.modelsFetchedAtMillis)
+            else -> forecast
+        }
         cacheDao.upsert(ForecastCacheEntity(location.id, json.encodeToString(Forecast.serializer(), merged), now))
+    }
+
+    /**
+     * Per i lavori in background: scarica solo se la cache ha più di [maxAgeMs]. Il confronto tra modelli
+     * si riscarica solo se ha più di 6 ore. Senza rete restano i dati in cache (nessuna eccezione).
+     */
+    suspend fun refreshIfStale(location: SavedLocation, maxAgeMs: Long) {
+        val cached = cacheDao.get(location.id)
+        val now = clock()
+        if (cached != null && now - cached.fetchedAtMillis <= maxAgeMs) return
+        val modelsAt = cached?.let { decode(it.json) }?.modelsFetchedAtMillis ?: 0L
+        try {
+            refresh(location, withModels = now - modelsAt > MODELS_MAX_AGE_MS)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Senza rete restano i dati in cache.
+        }
+    }
+
+    companion object {
+        private const val MODELS_MAX_AGE_MS = 6 * 60 * 60 * 1000L
     }
 
     private fun decode(text: String): Forecast? =

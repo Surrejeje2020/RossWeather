@@ -2,13 +2,18 @@ package com.rossweather.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rossweather.alerts.AlertLevel
+import com.rossweather.alerts.AlertsRepository
+import com.rossweather.alerts.AlertsText
 import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.ui.common.nowAt
 import com.rossweather.weather.SavedLocation
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class TodayState(
     val locations: List<SavedLocation> = emptyList(),
@@ -31,13 +38,18 @@ data class TodayState(
     val error: String? = null,
     /** true finché non si sa se c'è una cache: evita di mostrare "nessun dato" al primo frame. */
     val loading: Boolean = true,
+    /** Allerte della Protezione Civile per la località, da oggi in poi; null se non ce ne sono. */
+    val alerts: TodayAlerts? = null,
 )
+
+data class TodayAlerts(val zone: String, val lines: List<Pair<AlertLevel, String>>)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModel(
     private val locations: LocationRepository,
     private val weather: WeatherRepository,
     private val locator: DeviceLocator,
+    private val alertsRepo: AlertsRepository,
 ) : ViewModel() {
 
     private val refreshing = MutableStateFlow(false)
@@ -47,6 +59,12 @@ class TodayViewModel(
         .map { it?.id }
         .distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(null to true) else weather.observe(id).map { it to false } }
+
+    private val alerts = combine(locations.selected, alertsRepo.bulletin) { sel, b ->
+        if (sel == null || b == null) return@combine null
+        val la = alertsRepo.alertsAt(b, sel.latitude, sel.longitude) ?: return@combine null
+        AlertsText.lines(la, LocalDate.now(ZoneId.of("Europe/Rome"))).takeIf { it.isNotEmpty() }?.let { TodayAlerts(la.zoneName, it) }
+    }.flowOn(Dispatchers.Default) // la prima volta legge le zone (~400 KB)
 
     val state: StateFlow<TodayState> = combine(
         locations.locations, locations.selected, forecast, refreshing, error,
@@ -60,7 +78,7 @@ class TodayViewModel(
             error = err,
             loading = waiting && f == null,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+    }.combine(alerts) { s, a -> s.copy(alerts = a) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
     init {
         viewModelScope.launch { locations.ensureDefault() }

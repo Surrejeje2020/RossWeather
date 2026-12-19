@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.rossweather.alerts.AlertLevel
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -153,6 +155,7 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
     ) {
         Hero(ui)
         UpdatedLine(state)
+        state.alerts?.let { AlertCard(it) }
         ReliabilityCard(ui.reliability, onOpenModels)
         RainCard(ui.rain)
         HoursCard(ui.hours)
@@ -163,6 +166,40 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
+    }
+}
+
+/** Colori delle allerte, leggibili su fondo chiaro e scuro. */
+private fun alertColor(level: AlertLevel): Color = when (level) {
+    AlertLevel.YELLOW -> Color(0xFFE0B000)
+    AlertLevel.ORANGE -> Color(0xFFF07800)
+    AlertLevel.RED -> Color(0xFFD7263D)
+}
+
+/** Allerte ufficiali per la località: una riga per giorno e rischio, barra del colore più grave. */
+@Composable
+private fun AlertCard(alerts: TodayAlerts) {
+    val top = alertColor(alerts.lines.maxOf { it.first })
+    YaruCard(Modifier.semantics(mergeDescendants = true) {}) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(top, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Weather alert", style = MaterialTheme.typography.titleMedium)
+                alerts.lines.forEach { (level, line) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(alertColor(level), CircleShape))
+                        Spacer(Modifier.width(8.dp))
+                        Text(line, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Text(
+                    "Civil Protection bulletin · zone ${alerts.zone}",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
     }
 }
 
