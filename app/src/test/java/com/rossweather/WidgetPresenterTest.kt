@@ -29,23 +29,23 @@ class WidgetPresenterTest {
         assertEquals("13", w.hours.first().label) // dall'ora successiva
         assertEquals(12, w.hours.size)
         assertNotNull(w.reliability)
-        assertTrue(w.maxMin.startsWith("Max "))
+        assertTrue(w.maxMin.startsWith("High "))
         assertNull(w.staleNote)
     }
 
     @Test fun rainFromQuarterHours() {
         val slots = (0 until 8).map { i -> MinutelyPoint(now.withMinute(45).plusMinutes(15L * i).toString(), if (i >= 3) 0.4 else 0.0) }
         val w = WidgetPresenter.present(forecast.copy(minutely15 = slots), "T", now, fetched)
-        assertEquals("Pioggia tra 45 min", w.rainLine)
+        assertEquals("Rain in 45 min", w.rainLine)
         assertTrue(w.rainSoon)
         val drySlots = slots.map { it.copy(precipitationMm = 0.0) }
         // Dati reali: codice "pioggia debole", probabilità fino al 93%, ma 0,0 mm nei quarti d'ora.
         val possible = WidgetPresenter.present(forecast.copy(minutely15 = drySlots), "T", now, fetched)
-        assertEquals("Pioggia possibile (93%)", possible.rainLine)
+        assertEquals("Rain possible (93%)", possible.rainLine)
         assertTrue(possible.rainSoon)
         val dryHours = forecast.hourly.map { it.copy(precipitationProbability = 10.0) }
         val dry = WidgetPresenter.present(forecast.copy(minutely15 = drySlots, hourly = dryHours), "T", now, fetched)
-        assertEquals("Niente pioggia in 2 h", dry.rainLine)
+        assertEquals("No rain in 2 h", dry.rainLine)
         assertFalse(dry.rainSoon)
     }
 
@@ -56,6 +56,6 @@ class WidgetPresenterTest {
         val expected = forecast.hourly.first { it.time == later.withMinute(0).toString().substring(0, 16) }
         assertEquals("${Math.round(expected.temperature!!)}°", w.temperature)
         assertNotNull(w.staleNote)
-        assertTrue(w.rainLine, w.rainLine.startsWith("Niente pioggia in 6 h") || w.rainLine.startsWith("Pioggia"))
+        assertTrue(w.rainLine, w.rainLine.startsWith("No rain in 6 h") || w.rainLine.startsWith("Rain"))
     }
 }

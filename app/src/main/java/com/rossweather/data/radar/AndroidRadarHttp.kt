@@ -11,14 +11,14 @@ class AndroidRadarHttp(private val client: OkHttpClient) : RadarHttp {
 
     override suspend fun getText(url: String): String = withContext(Dispatchers.IO) {
         client.newCall(Request.Builder().url(url).build()).execute().use { r ->
-            if (!r.isSuccessful) throw IOException("HTTP ${r.code} per $url")
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code} for $url")
             r.body.string()
         }
     }
 
     override suspend fun isRendered(url: String): Boolean = withContext(Dispatchers.IO) {
         val bytes = client.newCall(Request.Builder().url(url).build()).execute().use { r ->
-            if (!r.isSuccessful) throw IOException("HTTP ${r.code} per $url")
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code} for $url")
             r.body.bytes()
         }
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext false

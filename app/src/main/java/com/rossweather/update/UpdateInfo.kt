@@ -23,10 +23,10 @@ object UpdateRules {
     fun parse(json: Json, text: String): UpdateInfo {
         val info = json.decodeFromString(UpdateInfo.serializer(), text)
         val sha = info.sha256.trim().lowercase()
-        require(info.versionCode > 0) { "versionCode non valido" }
-        require(info.apkUrl.startsWith("https://")) { "URL dell'APK non sicuro" }
-        require(hex64.matches(sha)) { "hash SHA-256 non valido" }
-        require(info.size == null || info.size > 0) { "dimensione non valida" }
+        require(info.versionCode > 0) { "invalid versionCode" }
+        require(info.apkUrl.startsWith("https://")) { "insecure APK URL" }
+        require(hex64.matches(sha)) { "invalid SHA-256 hash" }
+        require(info.size == null || info.size > 0) { "invalid size" }
         return info.copy(sha256 = sha)
     }
 

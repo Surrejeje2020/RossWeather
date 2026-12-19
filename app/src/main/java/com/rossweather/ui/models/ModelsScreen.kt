@@ -62,7 +62,7 @@ fun ModelsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Confronto modelli", style = MaterialTheme.typography.titleLarge)
+            Text("Model comparison", style = MaterialTheme.typography.titleLarge)
             Text(state.ui?.subtitle ?: state.locationName, style = MaterialTheme.typography.labelMedium)
         }
         val ui = state.ui
@@ -70,7 +70,7 @@ fun ModelsScreen(
             ui != null -> Content(ui, state, onVariable, onHorizon, onSelect, onHighlight)
             state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Yaru.Accent) }
             else -> Text(
-                "Il confronto tra modelli non è ancora stato scaricato: aggiorna dalla schermata Oggi.",
+                "The model comparison has not been downloaded yet: refresh from the Today screen.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Yaru.TextSecondary,
                 modifier = Modifier.padding(16.dp),
@@ -140,7 +140,7 @@ private fun Content(
             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(ui.tableTitle, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                 Text("Max", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
-                Text("Pioggia", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
+                Text("Rain", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
             }
             ui.rows.forEach { r ->
                 HorizontalDivider(color = Yaru.Border)
@@ -169,7 +169,7 @@ private fun Content(
             }
             HorizontalDivider(color = Yaru.Border)
             Text(
-                "Tocca un modello per evidenziarlo nel grafico.",
+                "Tap a model to highlight it in the chart.",
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
@@ -183,7 +183,7 @@ private fun SelectedValues(chart: ChartUi, selectedIndex: Int?, highlighted: Wea
     val p = selectedIndex?.let { chart.points.getOrNull(it) }
     Spacer(Modifier.height(8.dp))
     if (p == null) {
-        Text("Tocca o trascina sul grafico per i valori dei singoli modelli.", style = MaterialTheme.typography.labelMedium)
+        Text("Tap or drag on the chart to see each model's value.", style = MaterialTheme.typography.labelMedium)
         return
     }
     fun fmt(v: Double?) = when {
@@ -192,7 +192,7 @@ private fun SelectedValues(chart: ChartUi, selectedIndex: Int?, highlighted: Wea
         else -> "${v.roundToInt()}${chart.unit}"
     }
     Text(
-        "${p.label} · mediana ${fmt(p.median)}",
+        "${p.label} · median ${fmt(p.median)}",
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
         color = Yaru.AccentText,
     )

@@ -1,6 +1,6 @@
 package com.rossweather.ui.models
 
-import com.rossweather.ui.common.Italian
+import com.rossweather.ui.common.AppLocale
 import com.rossweather.ui.common.oneDecimal
 import com.rossweather.ui.common.shortWeekday
 import com.rossweather.weather.Forecast
@@ -17,12 +17,12 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 enum class Variable(val label: String, val unit: String) {
-    TEMPERATURE("Temperatura", "°"),
-    RAIN("Pioggia", " mm"),
-    WIND("Vento", " km/h"),
+    TEMPERATURE("Temperature", "°"),
+    RAIN("Rain", " mm"),
+    WIND("Wind", " km/h"),
 }
 
-enum class Horizon(val label: String) { HOURS_48("48 ore"), DAYS_14("14 giorni") }
+enum class Horizon(val label: String) { HOURS_48("48 hours"), DAYS_14("14 days") }
 
 /** Un punto del grafico: valore di ogni modello (null se fuori dal suo orizzonte) e statistiche tra modelli. */
 data class ChartPoint(
@@ -80,26 +80,26 @@ object ModelsPresenter {
         if (points.isEmpty()) return null
         val chart = ChartUi(
             title = when {
-                horizon == Horizon.DAYS_14 && variable == Variable.TEMPERATURE -> "Temperatura massima"
-                horizon == Horizon.DAYS_14 && variable == Variable.RAIN -> "Pioggia giornaliera"
-                horizon == Horizon.DAYS_14 && variable == Variable.WIND -> "Vento massimo"
-                variable == Variable.RAIN -> "Pioggia oraria"
+                horizon == Horizon.DAYS_14 && variable == Variable.TEMPERATURE -> "Daily high"
+                horizon == Horizon.DAYS_14 && variable == Variable.RAIN -> "Daily rain"
+                horizon == Horizon.DAYS_14 && variable == Variable.WIND -> "Max wind"
+                variable == Variable.RAIN -> "Hourly rain"
                 else -> variable.label
             },
-            legend = "linea = mediana · fascia = min-max",
+            legend = "line = median · band = min–max",
             points = points,
             xLabels = xLabels(points, horizon, now.toLocalDate()),
             yTicks = ticks(points, variable),
             unit = variable.unit,
             models = f.models.map { it.model },
         )
-        val windowLabel = if (horizon == Horizon.HOURS_48) "prossime 48 ore" else "prossimi 14 giorni"
+        val windowLabel = if (horizon == Horizon.HOURS_48) "next 48 hours" else "next 14 days"
         val selectedDate = selectedIndex?.let { points.getOrNull(it) }?.time?.take(10)?.let(LocalDate::parse) ?: now.toLocalDate()
         return ModelsUi(
             subtitle = "$locationName · $windowLabel",
             chart = chart,
             divergence = divergence(points, variable, horizon, now.toLocalDate()),
-            tableTitle = "Modello · ${dayName(selectedDate, now.toLocalDate())}",
+            tableTitle = "Model · ${dayName(selectedDate, now.toLocalDate())}",
             rows = table(f.models, selectedDate),
         )
     }
@@ -119,7 +119,7 @@ object ModelsPresenter {
                     Variable.WIND -> m.hourlyWindSpeed.getOrNull(idx)
                 }
             }
-            point(times[idx], if (i == 0) "Ora" else times[idx].substring(11, 16), values)
+            point(times[idx], if (i == 0) "Now" else times[idx].substring(11, 16), values)
         }
     }
 
@@ -158,9 +158,9 @@ object ModelsPresenter {
     private fun xLabels(points: List<ChartPoint>, horizon: Horizon, today: LocalDate): List<Pair<Int, String>> =
         when (horizon) {
             Horizon.HOURS_48 -> buildList {
-                add(0 to "Ora")
+                add(0 to "Now")
                 points.forEachIndexed { i, p ->
-                    if (i < 3) return@forEachIndexed // evita di sovrapporsi a "Ora"
+                    if (i < 3) return@forEachIndexed // evita di sovrapporsi a "Now"
                     val hour = p.time.substring(11, 13)
                     if (hour == "00") add(i to "00")
                     if (hour == "12") add(i to "${shortWeekday(LocalDate.parse(p.time.take(10)))} 12")
@@ -168,7 +168,7 @@ object ModelsPresenter {
             }
             Horizon.DAYS_14 -> points.indices.filter { it % 3 == 0 }.map { i ->
                 val d = LocalDate.parse(points[i].time)
-                i to if (d == today) "Oggi" else "${shortWeekday(d)} ${d.dayOfMonth}"
+                i to if (d == today) "Today" else "${shortWeekday(d)} ${d.dayOfMonth}"
             }
         }
 
@@ -201,12 +201,12 @@ object ModelsPresenter {
         val start = spreads.indices.firstOrNull { i ->
             (i until i + persist).all { j -> (spreads.getOrNull(j) ?: 0.0) > threshold }
         }
-        val window = if (horizon == Horizon.HOURS_48) "nelle prossime 48 ore" else "nei prossimi 14 giorni"
+        val window = if (horizon == Horizon.HOURS_48) "in the next 48 hours" else "in the next 14 days"
         val maxSpread = spreads.filterNotNull().maxOrNull() ?: 0.0
         if (start == null) {
             return DivergenceUi(
-                "I modelli sono concordi",
-                "Differenze entro ${fmt(maxSpread, variable)}$unit $window.",
+                "The models agree",
+                "Differences within ${fmt(maxSpread, variable)}$unit $window.",
                 false,
             )
         }
@@ -221,113 +221,113 @@ object ModelsPresenter {
             if (devs.isEmpty()) null else m to devs.average()
         }
         val (outlier, dev) = deviations.maxByOrNull { abs(it.second) } ?: return DivergenceUi(
-            "Dove i modelli divergono", "I modelli divergono $window.", true,
+            "Where the models disagree", "The models disagree $window.", true,
         )
         val othersCount = points[start].values.count { it.key != outlier && it.value != null }
         val time = whenPhrase(points[start].time, horizon, today)
         val text = buildString {
             if (abs(dev) >= threshold * 0.6) {
-                append("$time ${outlier.label} prevede circa ${fmt(abs(dev), variable)}$unit ")
-                append(if (dev < 0) "in meno" else "in più")
-                append(" rispetto ${others(othersCount)}.")
+                append("$time ${outlier.label} forecasts about ${fmt(abs(dev), variable)}$unit ")
+                append(if (dev < 0) "less" else "more")
+                append(" than ${others(othersCount)}.")
             } else {
-                append("$time i modelli divergono: fino a ${fmt(maxSpread, variable)}$unit di differenza.")
+                append("$time the models disagree by up to ${fmt(maxSpread, variable)}$unit.")
             }
-            if (start > 0) append(" Fino ad allora sono concordi.")
+            if (start > 0) append(" Until then they agree.")
         }
-        return DivergenceUi("Dove i modelli divergono", text, true)
+        return DivergenceUi("Where the models disagree", text, true)
     }
 
     private fun rainDivergence(points: List<ChartPoint>, horizon: Horizon): DivergenceUi {
-        val window = if (horizon == Horizon.HOURS_48) "nelle prossime 48 ore" else "nei prossimi 14 giorni"
+        val window = if (horizon == Horizon.HOURS_48) "in the next 48 hours" else "in the next 14 days"
         // Si confrontano i totali dei modelli che coprono quasi tutto il periodo (Météo-France e ICON
         // finiscono prima): sommare periodi diversi falserebbe il confronto.
         val all = points.flatMap { it.values.keys }.distinct()
         val covering = all.filter { m -> points.count { it.values[m] != null } >= points.size * 0.8 }
         val totals = covering.associateWith { m -> points.sumOf { it.values[m] ?: 0.0 } }
-        if (totals.size < 2) return DivergenceUi("Pioggia", "Dati dei modelli insufficienti.", false)
+        if (totals.size < 2) return DivergenceUi("Rain", "Not enough model data.", false)
         val lo = totals.values.min()
         val hi = totals.values.max()
         val excluded = all.size - covering.size
         val note = when (excluded) {
             0 -> ""
-            1 -> " L'altro modello non arriva così lontano."
-            else -> " Gli altri modelli non arrivano così lontano."
+            1 -> " The other model does not reach that far."
+            else -> " The other models do not reach that far."
         }
-        if (hi < 0.5) return DivergenceUi("I modelli sono concordi", "Nessun modello prevede pioggia significativa $window.$note", false)
+        if (hi < 0.5) return DivergenceUi("The models agree", "No model forecasts significant rain $window.$note", false)
         val med = Reliability.median(totals.values.toList())
         if (hi - lo < maxOf(2.0, med * 0.5)) {
-            return DivergenceUi("I modelli sono concordi", "Tra ${lo.oneDecimal()} e ${hi.oneDecimal()} mm $window.$note", false)
+            return DivergenceUi("The models agree", "Between ${lo.oneDecimal()} and ${hi.oneDecimal()} mm $window.$note", false)
         }
         if (totals.size == 2) {
             val (a, b) = totals.entries.sortedByDescending { it.value }
             return DivergenceUi(
-                "Dove i modelli divergono",
-                "${a.key.label} prevede ${a.value.oneDecimal()} mm $window, ${b.key.label} ${b.value.oneDecimal()} mm.$note",
+                "Where the models disagree",
+                "${a.key.label} forecasts ${a.value.oneDecimal()} mm $window, ${b.key.label} ${b.value.oneDecimal()} mm.$note",
                 true,
             )
         }
         val (outlier, total) = totals.maxByOrNull { (m, t) -> abs(t - Reliability.median(totals.filterKeys { it != m }.values.toList())) }!!
         val rest = totals.filterKeys { it != outlier }.values
         val restText = if (rest.min().oneDecimal() == rest.max().oneDecimal()) "${rest.min().oneDecimal()} mm"
-        else "tra ${rest.min().oneDecimal()} e ${rest.max().oneDecimal()} mm"
+        else "between ${rest.min().oneDecimal()} and ${rest.max().oneDecimal()} mm"
         return DivergenceUi(
-            "Dove i modelli divergono",
-            "${outlier.label} prevede ${total.oneDecimal()} mm $window, gli altri $restText.$note",
+            "Where the models disagree",
+            "${outlier.label} forecasts ${total.oneDecimal()} mm $window, the others $restText.$note",
             true,
         )
     }
 
     private fun others(n: Int) = when (n) {
-        1 -> "all'altro"
-        2 -> "agli altri due"
-        3 -> "agli altri tre"
-        else -> "agli altri"
+        1 -> "the other one"
+        2 -> "the other two"
+        3 -> "the other three"
+        else -> "the others"
     }
 
     private fun fmt(v: Double, variable: Variable): String =
         if (variable == Variable.RAIN) v.oneDecimal() else v.roundToInt().toString()
 
-    /** "Da stasera", "Da domani pomeriggio", "Da sabato mattina"; per il giornaliero "Da sabato 26". */
+    /** "From this evening", "From tomorrow afternoon", "From Saturday morning"; per il giornaliero "From Saturday 26". */
     fun whenPhrase(time: String, horizon: Horizon, today: LocalDate): String {
         val date = LocalDate.parse(time.take(10))
-        val day = date.dayOfWeek.getDisplayName(TextStyle.FULL, Italian)
+        val day = date.dayOfWeek.getDisplayName(TextStyle.FULL, AppLocale)
         if (horizon == Horizon.DAYS_14) {
             return when (date) {
-                today -> "Da oggi"
-                today.plusDays(1) -> "Da domani"
-                else -> "Da $day ${date.dayOfMonth}"
+                today -> "From today"
+                today.plusDays(1) -> "From tomorrow"
+                else -> "From $day ${date.dayOfMonth}"
             }
         }
         val hour = time.substring(11, 13).toInt()
         if (hour < 6) {
-            // Le ore piccole appartengono alla notte che inizia il giorno prima: le 2 di sabato sono "venerdì notte".
+            // Le ore piccole appartengono alla notte che inizia il giorno prima: le 2 di sabato sono "Friday night".
             val night = date.minusDays(1)
             return when {
-                night <= today -> "Da stanotte"
-                night == today.plusDays(1) -> "Da domani notte"
-                else -> "Da ${night.dayOfWeek.getDisplayName(TextStyle.FULL, Italian)} notte"
+                night <= today -> "From tonight"
+                night == today.plusDays(1) -> "From tomorrow night"
+                else -> "From ${night.dayOfWeek.getDisplayName(TextStyle.FULL, AppLocale)} night"
             }
         }
         val part = when (hour) {
-            in 6..11 -> "mattina"
-            in 12..17 -> "pomeriggio"
-            else -> "sera"
+            in 6..11 -> "morning"
+            in 12..17 -> "afternoon"
+            else -> "evening"
         }
         return when (date) {
             today -> when (part) {
-                "mattina" -> "Da stamattina"
-                "pomeriggio" -> "Da questo pomeriggio"
-                else -> "Da stasera"
+                "morning" -> "From this morning"
+                "afternoon" -> "From this afternoon"
+                else -> "From this evening"
             }
-            today.plusDays(1) -> "Da domani $part"
-            else -> "Da $day $part"
+            today.plusDays(1) -> "From tomorrow $part"
+            else -> "From $day $part"
         }
     }
 
     private fun dayName(date: LocalDate, today: LocalDate) = when (date) {
-        today -> "oggi"
-        today.plusDays(1) -> "domani"
+        today -> "today"
+        today.plusDays(1) -> "tomorrow"
         else -> "${shortWeekday(date)} ${date.dayOfMonth}"
     }
 

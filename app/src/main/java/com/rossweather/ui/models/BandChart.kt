@@ -51,7 +51,7 @@ fun BandChart(
         modifier
             .fillMaxWidth()
             .height(180.dp)
-            .semantics { contentDescription = "${chart.title}: grafico con mediana e fascia tra i modelli" }
+            .semantics { contentDescription = "${chart.title}: chart with the median and the band between models" }
             .pointerInput(chart) {
                 val left = axisWidth.toPx()
                 detectTapGestures { pos ->

@@ -38,15 +38,15 @@ class WidgetContentTest {
     @Test fun reliability() = runGlanceAppWidgetUnitTest {
         setAppWidgetSize(DpSize(170.dp, 170.dp))
         provideComposable { Card(null) { ReliabilityContent(data) } }
-        onNode(hasText("Affidabilità oggi")).assertExists()
-        onNode(hasText("Alta")).assertExists()
-        onNode(hasText("4 modelli su 4 concordi entro ±1,5°")).assertExists()
+        onNode(hasText("Reliability today")).assertExists()
+        onNode(hasText("High")).assertExists()
+        onNode(hasText("4 of 4 models agree within ±1.5°")).assertExists()
     }
 
     @Test fun hoursAdaptToWidth() = runGlanceAppWidgetUnitTest {
         setAppWidgetSize(DpSize(356.dp, 180.dp))
         provideComposable { Card(null) { HoursContent(data) } }
-        onNode(hasText("Torino · prossime ore")).assertExists()
+        onNode(hasText("Torino · next hours")).assertExists()
         onNode(hasText(data.maxMin)).assertExists()
         // (356 - 32) / 46 = 7 ore: dalle 13 alle 19.
         onNode(hasText("13")).assertExists()
@@ -56,6 +56,6 @@ class WidgetContentTest {
 
     @Test fun noData() = runGlanceAppWidgetUnitTest {
         provideComposable { Card(null) { CurrentContent(null) } }
-        onNode(hasText("Apri l'app per scaricare le previsioni")).assertExists()
+        onNode(hasText("Open the app to download the forecast")).assertExists()
     }
 }

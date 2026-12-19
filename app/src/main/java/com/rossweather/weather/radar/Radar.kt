@@ -22,8 +22,8 @@ enum class RadarSource(
     /** Ogni quanto la fonte produce un nuovo campione. */
     val updateMinutes: Int,
 ) {
-    DPC("Protezione Civile", "Radar-DPC – Dipartimento della Protezione Civile (CC BY-SA)", 10, 5),
-    RAINVIEWER("RainViewer", "RainViewer (uso personale)", 7, 10),
+    DPC("Civil Protection", "Radar-DPC – Italian Civil Protection Department (CC BY-SA)", 10, 5),
+    RAINVIEWER("RainViewer", "RainViewer (personal use)", 7, 10),
 }
 
 /**

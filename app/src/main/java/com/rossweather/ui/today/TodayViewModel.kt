@@ -95,9 +95,9 @@ class TodayViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            error.value = "Nessuna connessione"
+            error.value = "No connection"
         } catch (e: Exception) {
-            error.value = "Aggiornamento non riuscito"
+            error.value = "Update failed"
         } finally {
             refreshing.value = false
         }

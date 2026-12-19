@@ -97,7 +97,7 @@ class RadarViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                core.value = core.value.copy(loading = false, error = "Radar non disponibile")
+                core.value = core.value.copy(loading = false, error = "Radar not available")
             }
         }
     }

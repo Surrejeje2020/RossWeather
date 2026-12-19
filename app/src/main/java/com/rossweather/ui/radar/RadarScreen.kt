@@ -71,12 +71,12 @@ fun RadarScreen(
 private fun RadarTopBar(state: RadarState, onReload: () -> Unit) {
     val src = state.frames?.source
     val subtitle = when {
-        state.loading && state.frames == null -> "Caricamento…"
-        src == null -> "Nessun dato radar"
+        state.loading && state.frames == null -> "Loading…"
+        src == null -> "No radar data"
         else -> buildString {
-            state.frames.frames.lastOrNull()?.let { append("Aggiornato alle ${clockTime(it.timeMillis)} · ") }
-            append("ogni ${src.updateMinutes} min · ${src.label}")
-            if (src == RadarSource.RAINVIEWER) append(" (riserva)")
+            state.frames.frames.lastOrNull()?.let { append("Updated at ${clockTime(it.timeMillis)} · ") }
+            append("every ${src.updateMinutes} min · ${src.label}")
+            if (src == RadarSource.RAINVIEWER) append(" (backup)")
         }
     }
     Row(
@@ -97,7 +97,7 @@ private fun RadarTopBar(state: RadarState, onReload: () -> Unit) {
             Spacer(Modifier.width(11.dp))
         } else {
             IconButton(onClick = onReload) {
-                Icon(AppIcons.Refresh, "Aggiorna radar", tint = Yaru.Text, modifier = Modifier.size(22.dp))
+                Icon(AppIcons.Refresh, "Refresh radar", tint = Yaru.Text, modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -163,7 +163,7 @@ private fun Controls(state: RadarState, onTogglePlay: () -> Unit, onSeek: (Int) 
             ) {
                 Icon(
                     if (state.playing) AppIcons.Pause else AppIcons.Play,
-                    if (state.playing) "Ferma animazione" else "Avvia animazione",
+                    if (state.playing) "Pause animation" else "Play animation",
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),
                 )
@@ -190,9 +190,9 @@ private fun Controls(state: RadarState, onTogglePlay: () -> Unit, onSeek: (Int) 
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            LegendItem(RadarPalette.LIGHT, "Debole")
-            LegendItem(RadarPalette.MODERATE, "Moderata")
-            LegendItem(RadarPalette.HEAVY, "Forte")
+            LegendItem(RadarPalette.LIGHT, "Light")
+            LegendItem(RadarPalette.MODERATE, "Moderate")
+            LegendItem(RadarPalette.HEAVY, "Heavy")
             Text(state.rainEta ?: "", style = MaterialTheme.typography.labelSmall, color = Yaru.Text)
         }
     }
@@ -210,7 +210,7 @@ private fun TimeLabels(state: RadarState) {
         Text("-${formatSpan(spanMin)}", style = MaterialTheme.typography.labelMedium)
         Text("-${formatSpan(spanMin / 2)}", style = MaterialTheme.typography.labelMedium)
         val current = frames[state.index.coerceIn(frames.indices)]
-        val label = if (state.index == frames.lastIndex) "Ultimo ${clockTime(current.timeMillis)}" else clockTime(current.timeMillis)
+        val label = if (state.index == frames.lastIndex) "Latest ${clockTime(current.timeMillis)}" else clockTime(current.timeMillis)
         Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
     }
 }
@@ -238,8 +238,8 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit, modifier: Modifier
     ) {
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
             Text(message, style = MaterialTheme.typography.titleMedium)
-            Text("Né la Protezione Civile né RainViewer rispondono.", style = MaterialTheme.typography.bodySmall)
+            Text("Neither the Civil Protection radar nor RainViewer is responding.", style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = onRetry) { Text("Riprova", color = Yaru.AccentText) }
+        TextButton(onClick = onRetry) { Text("Retry", color = Yaru.AccentText) }
     }
 }

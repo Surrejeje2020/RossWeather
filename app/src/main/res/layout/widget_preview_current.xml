@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Torino"
+        android:text="Turin"
         android:textColor="#FFB8B8B8"
         android:textSize="14sp" />
     <Space
@@ -28,7 +28,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Nebbia lieve"
+        android:text="Light fog"
         android:textColor="#FFFFFFFF"
         android:textSize="14sp" />
     <Space
@@ -38,7 +38,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="●  Pioggia tra 40 min"
+        android:text="●  Rain in 40 min"
         android:textColor="#FFFFFFFF"
         android:textSize="13sp" />
 </LinearLayout>

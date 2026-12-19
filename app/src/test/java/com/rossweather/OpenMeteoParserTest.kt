@@ -77,17 +77,17 @@ class OpenMeteoParserTest {
     @Test fun presenterBuildsTodayScreen() {
         val ui = TodayPresenter.present(forecast, LocalDateTime.parse("2026-12-18T11:05"))
         assertEquals("6°", ui.temperature)
-        assertEquals("Nebbia", ui.condition)
-        assertEquals("Percepita 4° · Max 9° · Min 1°", ui.feelsLine)
-        assertEquals("Affidabilità alta", ui.reliability.title)
-        assertEquals("3 modelli su 3 concordi entro ±1,5°", ui.reliability.subtitle)
-        assertEquals("Pioggia debole tra 30 min", ui.rain.title)
-        assertEquals("0,8 mm in 1 h", ui.rain.amount)
-        assertEquals("Ora", ui.hours.first().label)
+        assertEquals("Fog", ui.condition)
+        assertEquals("Feels like 4° · High 9° · Low 1°", ui.feelsLine)
+        assertEquals("High reliability", ui.reliability.title)
+        assertEquals("3 of 3 models agree within ±1.5°", ui.reliability.subtitle)
+        assertEquals("Light rain in 30 min", ui.rain.title)
+        assertEquals("0.8 mm in 1 h", ui.rain.amount)
+        assertEquals("Now", ui.hours.first().label)
         assertEquals(2, ui.hours.size) // dalle 11 in poi
-        assertEquals(listOf("Oggi", "Sab"), ui.days.map { it.label })
+        assertEquals(listOf("Today", "Sat"), ui.days.map { it.label })
         assertEquals(ReliabilityLevel.LOW, ui.days[1].reliability)
-        assertTrue(ui.details.any { it.label == "Alba" && it.value == "08:05" })
+        assertTrue(ui.details.any { it.label == "Sunrise" && it.value == "08:05" })
     }
 
     @Test fun twoModelsNeverHigh() {
@@ -97,7 +97,7 @@ class OpenMeteoParserTest {
 
     @Test fun compass() {
         assertEquals("N", TodayPresenter.compass(359.0))
-        assertEquals("SO", TodayPresenter.compass(225.0))
+        assertEquals("SW", TodayPresenter.compass(225.0))
         assertEquals("S", TodayPresenter.compass(200.0))
     }
 }

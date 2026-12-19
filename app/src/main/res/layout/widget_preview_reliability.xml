@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Affidabilità oggi"
+        android:text="Reliability today"
         android:textColor="#FFB8B8B8"
         android:textSize="14sp" />
     <Space
@@ -21,14 +21,14 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Alta"
+        android:text="High"
         android:textColor="#FFFFFFFF"
         android:textSize="32sp"
         android:textStyle="bold" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="4 modelli su 4 concordi entro ±1,5°"
+        android:text="4 of 4 models agree within ±1.5°"
         android:textColor="#FFB8B8B8"
         android:textSize="13sp" />
     <Space

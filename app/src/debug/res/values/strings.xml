@@ -1,4 +1,4 @@
 <resources>
     <!-- Nome dell'APK di prova, per distinguerla dalla versione normale. -->
-    <string name="app_name" translatable="false">RossWeather (prova)</string>
+    <string name="app_name" translatable="false">RossWeather (test)</string>
 </resources>

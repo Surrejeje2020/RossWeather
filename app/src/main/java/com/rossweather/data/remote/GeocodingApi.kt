@@ -16,7 +16,7 @@ interface GeocodingApi {
         @Query("name") name: String,
         @Query("count") count: Int,
         @Query("countryCode") countryCode: String? = null,
-        @Query("language") language: String = "it",
+        @Query("language") language: String = "en",
         @Query("format") format: String = "json",
     ): JsonObject
 

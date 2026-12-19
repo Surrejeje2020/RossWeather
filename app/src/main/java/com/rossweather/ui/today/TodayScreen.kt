@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +64,7 @@ fun TodayScreen(
     onRefresh: () -> Unit,
     onManageLocations: () -> Unit,
     onOpenModels: () -> Unit,
+    onOpenDay: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
         TopBar(state, onSelect, onRefresh, onManageLocations)
@@ -73,7 +75,7 @@ fun TodayScreen(
         ) {
             val ui = state.ui
             when {
-                ui != null -> TodayContent(ui, state, onOpenModels)
+                ui != null -> TodayContent(ui, state, onOpenModels, onOpenDay)
                 state.loading || state.refreshing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                     CircularProgressIndicator(color = Yaru.Accent)
                 }
@@ -128,19 +130,19 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
                 androidx.compose.material3.HorizontalDivider(color = Yaru.Border)
                 DropdownMenuItem(
                     leadingIcon = { Icon(AppIcons.Plus, null, tint = Yaru.AccentText, modifier = Modifier.size(18.dp)) },
-                    text = { Text("Gestisci località", style = MaterialTheme.typography.bodyMedium) },
+                    text = { Text("Manage locations", style = MaterialTheme.typography.bodyMedium) },
                     onClick = { open = false; onManageLocations() },
                 )
             }
         }
         IconButton(onClick = onRefresh, enabled = !state.refreshing) {
-            Icon(AppIcons.Refresh, "Aggiorna", tint = Yaru.Text, modifier = Modifier.size(22.dp))
+            Icon(AppIcons.Refresh, "Refresh", tint = Yaru.Text, modifier = Modifier.size(22.dp))
         }
     }
 }
 
 @Composable
-private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit) {
+private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit, onOpenDay: (String) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -153,10 +155,10 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
         ReliabilityCard(ui.reliability, onOpenModels)
         RainCard(ui.rain)
         HoursCard(ui.hours)
-        DaysCard(ui.days)
+        DaysCard(ui.days, onOpenDay)
         DetailsCard(ui.details)
         Text(
-            "Dati meteo: Open-Meteo (CC BY 4.0)",
+            "Weather data: Open-Meteo (CC BY 4.0)",
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
@@ -182,8 +184,8 @@ private fun Hero(ui: TodayUi) {
 /** Orario dei dati mostrati; se l'aggiornamento è fallito lo dice, ma i dati restano. */
 @Composable
 private fun UpdatedLine(state: TodayState) {
-    val at = state.fetchedAtMillis?.let { "Aggiornato alle ${clockTime(it)}" } ?: return
-    val text = if (state.error != null) "${state.error} · dati delle ${clockTime(state.fetchedAtMillis)}" else at
+    val at = state.fetchedAtMillis?.let { "Updated at ${clockTime(it)}" } ?: return
+    val text = if (state.error != null) "${state.error} · data from ${clockTime(state.fetchedAtMillis)}" else at
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
@@ -195,7 +197,7 @@ private fun UpdatedLine(state: TodayState) {
 @Composable
 private fun ReliabilityCard(r: ReliabilityUi, onClick: () -> Unit) {
     // Tocco: apre il confronto tra modelli.
-    YaruCard(Modifier.clip(com.rossweather.ui.common.CardShape).clickable(onClickLabel = "Apri il confronto tra modelli", onClick = onClick)) {
+    YaruCard(Modifier.clip(com.rossweather.ui.common.CardShape).clickable(onClickLabel = "Open model comparison", onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(r.title, style = MaterialTheme.typography.titleMedium)
@@ -277,23 +279,36 @@ private fun HourItem(h: HourUi, modifier: Modifier) {
 }
 
 @Composable
-private fun DaysCard(days: List<DayUi>) {
+private fun DaysCard(days: List<DayUi>, onOpenDay: (String) -> Unit) {
     if (days.isEmpty()) return
     YaruCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
-        days.forEach { d -> DayRow(d) }
+        // Intestazione: il titolo "Affidabilità" sta sopra la colonna delle etichette Alta/Media/Bassa.
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+            Text("Next ${days.size} days", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Reliability", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+        }
+        Text(
+            "Reliability: how closely the weather models agree on the day's temperatures. Tap a day to see each model.",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+        )
+        days.forEach { d -> DayRow(d) { onOpenDay(d.date) } }
     }
 }
 
 @Composable
-private fun DayRow(d: DayUi) {
+private fun DayRow(d: DayUi, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(38.dp),
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "Compare models for ${d.label} ${d.dayOfMonth}", onClick = onClick)
+            .heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.width(56.dp), verticalAlignment = Alignment.Bottom) {
             Text(d.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
-            if (d.label != "Oggi") {
+            if (d.label != "Today") {
                 Spacer(Modifier.width(4.dp))
                 Text(d.dayOfMonth, style = MaterialTheme.typography.labelMedium)
             }
@@ -373,11 +388,11 @@ private fun EmptyState(error: String?, onRefresh: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(error ?: "Nessun dato", style = MaterialTheme.typography.titleLarge)
+        Text(error ?: "No data", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text("Non ci sono ancora dati salvati per questa località.", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Text("No saved data for this location yet.", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        TextButton(onClick = onRefresh) { Text("Riprova", color = Yaru.AccentText) }
+        TextButton(onClick = onRefresh) { Text("Retry", color = Yaru.AccentText) }
     }
 }
 

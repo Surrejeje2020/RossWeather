@@ -65,6 +65,9 @@ class AppContainer(context: Context) {
         fallback = RainViewerProvider(radarHttp, json),
     )
 
+    /** Giorno da mostrare in Modelli quando lo si apre da Oggi ("2026-12-26"). */
+    val modelsFocus = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     /** Aggiornamenti dall'app (GitHub Releases). */
     val updates = UpdateManager(context, okHttp, json, settings)
 

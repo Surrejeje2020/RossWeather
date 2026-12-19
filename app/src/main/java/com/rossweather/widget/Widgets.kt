@@ -99,7 +99,7 @@ fun Card(intent: Intent?, content: @Composable ColumnScope.() -> Unit) {
 private fun ColumnScope.NoData() {
     Text("RossWeather", style = style(14.sp, Secondary))
     Spacer(GlanceModifier.defaultWeight())
-    Text("Apri l'app per scaricare le previsioni", style = style(14.sp))
+    Text("Open the app to download the forecast", style = style(14.sp))
 }
 
 /** 2×2: temperatura, condizione, pioggia imminente. */
@@ -113,7 +113,7 @@ fun ColumnScope.CurrentContent(data: WidgetData?) {
     if (data == null) return NoData()
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            data.staleNote?.let { "${data.location} · ${it.removePrefix("Dati delle ")}" } ?: data.location,
+            data.staleNote?.let { "${data.location} · ${it.removePrefix("Data from ")}" } ?: data.location,
             style = style(14.sp, Secondary),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
@@ -144,12 +144,12 @@ class ReliabilityWidget : RossWidget(open = MainActivity.OPEN_MODELS) {
 @Composable
 fun ColumnScope.ReliabilityContent(data: WidgetData?) {
     if (data == null) return NoData()
-    Text("Affidabilità oggi", style = style(14.sp, Secondary), maxLines = 1)
+    Text("Reliability today", style = style(14.sp, Secondary), maxLines = 1)
     Spacer(GlanceModifier.defaultWeight())
     Text(data.reliability ?: "—", style = style(32.sp, bold = true), maxLines = 1)
     Text(data.reliabilityText, style = style(13.sp, Secondary), maxLines = 2)
     Spacer(GlanceModifier.defaultWeight())
-    Row(GlanceModifier.semantics { contentDescription = "${data.reliabilityDots} su 3" }) {
+    Row(GlanceModifier.semantics { contentDescription = "${data.reliabilityDots} of 3" }) {
         repeat(3) { i ->
             if (i > 0) Spacer(GlanceModifier.width(5.dp))
             Image(
@@ -177,7 +177,7 @@ fun ColumnScope.HoursContent(data: WidgetData?) {
     val showIcons = size.height.value >= 150f
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "${data.location} · ${data.staleNote ?: "prossime ore"}",
+            "${data.location} · ${data.staleNote ?: "next hours"}",
             style = style(14.sp, Secondary),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
@@ -206,7 +206,7 @@ fun ColumnScope.HoursContent(data: WidgetData?) {
                         .width(6.dp)
                         .height(BAR_HEIGHT.dp)
                         .background(ImageProvider(R.drawable.widget_bar_track))
-                        .semantics { contentDescription = "Pioggia ${(h.probability * 100).toInt()}%" },
+                        .semantics { contentDescription = "Rain ${(h.probability * 100).toInt()}%" },
                     contentAlignment = Alignment.BottomCenter,
                 ) {
                     if (h.probability > 0f) {

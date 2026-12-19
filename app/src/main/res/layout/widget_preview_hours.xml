@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Torino · prossime ore"
+        android:text="Turin · next hours"
         android:textColor="#FFB8B8B8"
         android:textSize="14sp" />
     <Space

@@ -70,24 +70,24 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
                 .drawBehind { drawLine(Yaru.Border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { Text("Altro", style = MaterialTheme.typography.titleLarge) }
+        ) { Text("More", style = MaterialTheme.typography.titleLarge) }
 
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Section("Aggiornamenti")
+            Section("Updates")
             YaruCard { UpdateCard(ui, actions) }
 
-            Section("Fonti dei dati")
+            Section("Data sources")
             YaruCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                Attribution("Previsioni e località", "Open-Meteo.com, licenza CC BY 4.0. Modelli ECMWF IFS, DWD ICON, NOAA GFS, Météo-France.")
+                Attribution("Forecasts and places", "Open-Meteo.com, CC BY 4.0 licence. Models ECMWF IFS, DWD ICON, NOAA GFS, Météo-France.")
                 HorizontalDivider(color = Yaru.Border)
-                Attribution("Radar", "Radar-DPC – Dipartimento della Protezione Civile, licenza CC BY-SA 4.0. Riserva: RainViewer.")
+                Attribution("Radar", "Radar-DPC – Italian Civil Protection Department, CC BY-SA 4.0 licence. Backup: RainViewer.")
                 HorizontalDivider(color = Yaru.Border)
-                Attribution("Mappa", "OpenFreeMap, © OpenMapTiles, dati © collaboratori di OpenStreetMap.")
+                Attribution("Map", "OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors.")
                 HorizontalDivider(color = Yaru.Border)
-                Attribution("Carattere", "Ubuntu Sans, Ubuntu Font Licence 1.0.")
+                Attribution("Font", "Ubuntu Sans, Ubuntu Font Licence 1.0.")
             }
         }
     }
@@ -95,10 +95,10 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
 
 @Composable
 private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
-    Text("Versione installata ${ui.versionName}", style = MaterialTheme.typography.titleMedium)
+    Text("Installed version ${ui.versionName}", style = MaterialTheme.typography.titleMedium)
     if (!ui.updatesEnabled) {
         Text(
-            "Versione di prova: gli aggiornamenti dall'app funzionano solo nella versione firmata, scaricata da GitHub Releases.",
+            "Test build: in-app updates only work in the signed version downloaded from GitHub Releases.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
@@ -106,9 +106,9 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
     }
     Spacer(Modifier.height(8.dp))
     when (val s = ui.state) {
-        UpdateState.Checking -> Busy("Controllo in corso…")
+        UpdateState.Checking -> Busy("Checking…")
         is UpdateState.Downloading -> {
-            Text("Download della versione ${s.info.versionName}", style = MaterialTheme.typography.bodyMedium)
+            Text("Downloading version ${s.info.versionName}", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
             val total = s.total
             if (total != null && total > 0) {
@@ -119,7 +119,7 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "${UpdateText.megabytes(s.done)} di ${UpdateText.megabytes(total)}",
+                    "${UpdateText.megabytes(s.done)} of ${UpdateText.megabytes(total)}",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -127,30 +127,30 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
                 LinearProgressIndicator(color = Yaru.Accent, trackColor = Yaru.Border, modifier = Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(8.dp))
-            Button("Annulla", primary = false, onClick = actions.onCancel)
+            Button("Cancel", primary = false, onClick = actions.onCancel)
         }
-        is UpdateState.Verifying -> Busy("Verifica dell'integrità e della firma…")
-        is UpdateState.Installing -> Busy("Installazione della versione ${s.info.versionName}…")
+        is UpdateState.Verifying -> Busy("Checking integrity and signature…")
+        is UpdateState.Installing -> Busy("Installing version ${s.info.versionName}…")
         is UpdateState.NeedsPermission -> {
             Text(
-                "Serve un permesso, da dare una volta sola: nella schermata che si apre attiva «Consenti da questa origine», poi torna indietro.",
+                "One-time permission needed: on the screen that opens, turn on \u201cAllow from this source\u201d, then come back.",
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(10.dp))
-            Button("Consenti l'installazione", onClick = actions.onGrantInstall)
+            Button("Allow installation", onClick = actions.onGrantInstall)
         }
         is UpdateState.NeedsConfirmation -> {
-            Text("Conferma l'installazione nella finestra di Android.", style = MaterialTheme.typography.bodySmall)
+            Text("Confirm the installation in the Android dialog.", style = MaterialTheme.typography.bodySmall)
             if (s.intent != null) {
                 Spacer(Modifier.height(10.dp))
-                Button("Conferma installazione", onClick = actions.onConfirmInstall)
+                Button("Confirm installation", onClick = actions.onConfirmInstall)
             }
         }
         is UpdateState.Failed -> {
             Text(UpdateText.error(s.error), style = MaterialTheme.typography.bodySmall, color = Yaru.AccentText)
             Spacer(Modifier.height(10.dp))
             val info = s.info ?: ui.available
-            if (info != null) Button("Riprova", onClick = { actions.onUpdate(info) }) else Button("Riprova", onClick = actions.onCheck)
+            if (info != null) Button("Retry", onClick = { actions.onUpdate(info) }) else Button("Retry", onClick = actions.onCheck)
         }
         else -> {
             val info = (s as? UpdateState.Available)?.info ?: ui.available
@@ -158,11 +158,11 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
                 Available(info, actions)
             } else {
                 Text(
-                    if (s == UpdateState.UpToDate) "È la versione più recente." else lastCheckText(ui.lastCheck),
+                    if (s == UpdateState.UpToDate) "You have the latest version." else lastCheckText(ui.lastCheck),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(10.dp))
-                Button("Controlla aggiornamenti", primary = false, onClick = actions.onCheck)
+                Button("Check for updates", primary = false, onClick = actions.onCheck)
             }
         }
     }
@@ -172,8 +172,8 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.onAskNotifications).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Avvisami con una notifica quando esce una nuova versione", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            Text("Attiva", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
+            Text("Notify me when a new version is out", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text("Turn on", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
         }
     }
 }
@@ -181,24 +181,24 @@ private fun UpdateCard(ui: MoreUi, actions: MoreActions) {
 @Composable
 private fun Available(info: UpdateInfo, actions: MoreActions) {
     val size = info.size?.let { " · ${UpdateText.megabytes(it)}" }.orEmpty()
-    Text("Disponibile la versione ${info.versionName}$size", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = Yaru.AccentText)
+    Text("Version ${info.versionName} available$size", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = Yaru.AccentText)
     if (info.notes.isNotBlank()) {
         Text(info.notes.trim(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
     }
     Spacer(Modifier.height(10.dp))
-    Button("Aggiorna", onClick = { actions.onUpdate(info) })
+    Button("Update", onClick = { actions.onUpdate(info) })
 }
 
 private fun lastCheckText(at: Long?): String {
-    if (at == null) return "Nessun controllo ancora."
+    if (at == null) return "Not checked yet."
     val day = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
     val dayText = when (day) {
-        today -> "oggi"
-        today.minusDays(1) -> "ieri"
-        else -> "il ${day.dayOfMonth}/${day.monthValue}"
+        today -> "today"
+        today.minusDays(1) -> "yesterday"
+        else -> "on ${day.dayOfMonth}/${day.monthValue}"
     }
-    return "Ultimo controllo $dayText alle ${clockTime(at)}."
+    return "Last checked $dayText at ${clockTime(at)}."
 }
 
 @Composable

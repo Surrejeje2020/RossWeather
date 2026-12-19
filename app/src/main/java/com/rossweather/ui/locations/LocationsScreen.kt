@@ -71,8 +71,8 @@ fun LocationsScreen(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) { Icon(AppIcons.Back, "Indietro", tint = Yaru.Text, modifier = Modifier.size(22.dp)) }
-            Text("Località", style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = onBack) { Icon(AppIcons.Back, "Back", tint = Yaru.Text, modifier = Modifier.size(22.dp)) }
+            Text("Locations", style = MaterialTheme.typography.titleLarge)
         }
 
         LazyColumn(
@@ -85,12 +85,12 @@ fun LocationsScreen(
                     value = state.query,
                     onValueChange = onQuery,
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Cerca una città", color = Yaru.TextSecondary) },
+                    placeholder = { Text("Search for a city", color = Yaru.TextSecondary) },
                     leadingIcon = { Icon(AppIcons.Search, null, tint = Yaru.TextSecondary, modifier = Modifier.size(20.dp)) },
                     trailingIcon = {
                         if (state.query.isNotEmpty()) {
                             IconButton(onClick = { onQuery("") }) {
-                                Icon(AppIcons.Close, "Cancella", tint = Yaru.TextSecondary, modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.Close, "Clear", tint = Yaru.TextSecondary, modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -115,10 +115,10 @@ fun LocationsScreen(
                     YaruCard(padding = PaddingValues(0.dp)) {
                         ActionRow(
                             icon = AppIcons.Locate,
-                            title = "Usa la mia posizione",
+                            title = "Use my location",
                             subtitle = state.locateError
-                                ?: if (state.saved.any { it.isDevice }) "Già nell'elenco: tocca per aggiornarla e selezionarla"
-                                else "Il meteo segue la posizione del telefono",
+                                ?: if (state.saved.any { it.isDevice }) "Already in the list: tap to update and select it"
+                                else "The forecast follows the phone's location",
                             subtitleIsError = state.locateError != null,
                             busy = state.locating,
                             onClick = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
@@ -126,7 +126,7 @@ fun LocationsScreen(
                     }
                 }
                 item {
-                    Text("Località salvate", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+                    Text("Saved locations", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 }
                 item {
                     YaruCard(padding = PaddingValues(0.dp)) {
@@ -159,7 +159,7 @@ private fun SearchResults(search: SearchState, onAdd: (PlaceResult) -> Unit) {
             }
             is SearchState.Error -> Text(search.message, style = MaterialTheme.typography.bodyMedium, color = Yaru.AccentText, modifier = Modifier.padding(16.dp))
             is SearchState.Results -> if (search.places.isEmpty()) {
-                Text("Nessuna località trovata", style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary, modifier = Modifier.padding(16.dp))
+                Text("No locations found", style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary, modifier = Modifier.padding(16.dp))
             } else {
                 search.places.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider(color = Yaru.Border)
@@ -234,13 +234,13 @@ private fun SavedRow(
             loc.region?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-            Icon(AppIcons.Up, "Sposta su", tint = if (canMoveUp) Yaru.TextSecondary else Yaru.Border, modifier = Modifier.size(20.dp))
+            Icon(AppIcons.Up, "Move up", tint = if (canMoveUp) Yaru.TextSecondary else Yaru.Border, modifier = Modifier.size(20.dp))
         }
         IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-            Icon(AppIcons.Down, "Sposta giù", tint = if (canMoveDown) Yaru.TextSecondary else Yaru.Border, modifier = Modifier.size(20.dp))
+            Icon(AppIcons.Down, "Move down", tint = if (canMoveDown) Yaru.TextSecondary else Yaru.Border, modifier = Modifier.size(20.dp))
         }
         IconButton(onClick = onRemove, enabled = canRemove) {
-            Icon(AppIcons.Trash, "Elimina ${loc.name}", tint = if (canRemove) Yaru.TextSecondary else Yaru.Border, modifier = Modifier.size(20.dp))
+            Icon(AppIcons.Trash, "Delete ${loc.name}", tint = if (canRemove) Yaru.TextSecondary else Yaru.Border, modifier = Modifier.size(20.dp))
         }
     }
 }

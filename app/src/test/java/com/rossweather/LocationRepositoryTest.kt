@@ -101,7 +101,7 @@ class LocationRepositoryTest {
         val bra = repo.add(place("Bra", 44.699, 7.852))
         val again = repo.add(place("Bra", 44.7, 7.853)) // a ~100 m
         assertEquals(bra, again)
-        assertEquals(listOf("Torino", "Bra"), dao.getAll().map { it.name })
+        assertEquals(listOf("Turin", "Bra"), dao.getAll().map { it.name })
         assertEquals("Piemonte", dao.get(bra)!!.region)
     }
 
@@ -110,16 +110,16 @@ class LocationRepositoryTest {
         val bra = repo.add(place("Bra", 44.699, 7.852))
         val carpi = repo.add(place("Carpi", 44.78, 10.88))
         repo.move(carpi, -1)
-        assertEquals(listOf("Torino", "Carpi", "Bra"), dao.getAll().map { it.name })
+        assertEquals(listOf("Turin", "Carpi", "Bra"), dao.getAll().map { it.name })
         repo.move(carpi, -5) // si ferma in cima
-        assertEquals(listOf("Carpi", "Torino", "Bra"), dao.getAll().map { it.name })
+        assertEquals(listOf("Carpi", "Turin", "Bra"), dao.getAll().map { it.name })
 
         selection.setSelectedLocationId(carpi)
         repo.remove(carpi)
-        assertEquals(listOf("Torino", "Bra"), dao.getAll().map { it.name })
+        assertEquals(listOf("Turin", "Bra"), dao.getAll().map { it.name })
         assertEquals(listOf(0, 1), dao.getAll().map { it.position })
         assertEquals(listOf(carpi), cache.deleted)
-        assertEquals("Torino", repo.selected.first()!!.name) // la selezione passa alla prima
+        assertEquals("Turin", repo.selected.first()!!.name) // la selezione passa alla prima
 
         repo.remove(bra)
         val last = dao.getAll().single().id
@@ -131,7 +131,7 @@ class LocationRepositoryTest {
         repo.ensureDefault()
         val locator = FakeLocator(45.001 to 7.682)
         val id = repo.updateDevice(locator)!!
-        assertEquals(listOf("Moncalieri", "Torino"), dao.getAll().map { it.name })
+        assertEquals(listOf("Moncalieri", "Turin"), dao.getAll().map { it.name })
         assertTrue(dao.get(id)!!.isDevice)
 
         locator.position = 45.003 to 7.683 // ~200 m: nessuna scrittura, nessun nuovo nome

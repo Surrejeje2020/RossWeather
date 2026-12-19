@@ -52,7 +52,7 @@ class ApkDownloader(
                 part.delete()
                 throw UpdateException(UpdateError.HASH)
             }
-            if (!part.renameTo(target)) throw UpdateException(UpdateError.NO_SPACE, "rinomina non riuscita")
+            if (!part.renameTo(target)) throw UpdateException(UpdateError.NO_SPACE, "rename failed")
             target
         }
 

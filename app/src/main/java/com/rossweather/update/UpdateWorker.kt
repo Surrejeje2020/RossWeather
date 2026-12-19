@@ -62,7 +62,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private fun notify(context: Context, info: UpdateInfo) {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Aggiornamenti dell'app", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT),
             )
             val open = Intent(context, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_MORE)
@@ -70,8 +70,8 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val notification = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_update)
-                .setContentTitle("RossWeather ${info.versionName} disponibile")
-                .setContentText(info.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trimStart('-', '*', ' ') ?: "Tocca per aggiornare")
+                .setContentTitle("RossWeather ${info.versionName} is available")
+                .setContentText(info.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trimStart('-', '*', ' ') ?: "Tap to update")
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .build()

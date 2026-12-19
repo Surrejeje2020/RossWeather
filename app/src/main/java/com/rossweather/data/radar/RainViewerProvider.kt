@@ -31,7 +31,7 @@ class RainViewerProvider(
             // 256 px, colore 2 = Universal Blue, opzioni 1_1 = bordi smussati + neve.
             RadarFrame(o["time"]!!.jsonPrimitive.long * 1000, "$host$path/256/{z}/{x}/{y}/2/1_1.png")
         }
-        check(frames.isNotEmpty()) { "RainViewer: nessun fotogramma" }
+        check(frames.isNotEmpty()) { "RainViewer: no frames" }
         return RadarFrames(source, frames)
     }
 

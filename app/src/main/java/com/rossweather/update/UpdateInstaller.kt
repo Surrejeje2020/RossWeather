@@ -33,8 +33,8 @@ class UpdateInstaller(private val context: Context) {
      */
     fun verify(apk: File, info: UpdateInfo) {
         val archive = packageInfo { flags -> archiveInfo(apk.path, flags) }
-            ?: throw UpdateException(UpdateError.INVALID, "APK non leggibile")
-        if (archive.packageName != context.packageName) throw UpdateException(UpdateError.INVALID, "pacchetto ${archive.packageName}")
+            ?: throw UpdateException(UpdateError.INVALID, "unreadable APK")
+        if (archive.packageName != context.packageName) throw UpdateException(UpdateError.INVALID, "package ${archive.packageName}")
         val code = PackageInfoCompat.getLongVersionCode(archive)
         if (code != info.versionCode.toLong()) throw UpdateException(UpdateError.INVALID, "versionCode $code")
         val installed = packageInfo { flags -> installedInfo(flags) }

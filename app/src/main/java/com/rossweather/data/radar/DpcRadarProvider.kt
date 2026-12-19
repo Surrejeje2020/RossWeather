@@ -36,7 +36,7 @@ class DpcRadarProvider(
         val rendered = (0 until MAX_LAG_STEPS)
             .map { latest - it * step5 }
             .firstOrNull { http.isRendered(probeUrl(it)) }
-            ?: error("Radar-DPC: nessun fotogramma disegnato negli ultimi ${MAX_LAG_STEPS * 5} minuti")
+            ?: error("Radar-DPC: no frame drawn in the last ${MAX_LAG_STEPS * 5} minutes")
         val step = stepMinutes * 60_000L
         val frames = (frameCount - 1 downTo 0).map { i ->
             val t = rendered - i * step

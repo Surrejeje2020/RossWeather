@@ -2,7 +2,7 @@ package com.rossweather.weather
 
 import kotlin.math.abs
 
-enum class ReliabilityLevel(val label: String) { HIGH("Alta"), MEDIUM("Media"), LOW("Bassa") }
+enum class ReliabilityLevel(val label: String) { HIGH("High"), MEDIUM("Medium"), LOW("Low") }
 
 data class DayReliability(
     val date: String,

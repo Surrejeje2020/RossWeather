@@ -41,6 +41,8 @@ data class RainUi(
 data class HourUi(val label: String, val temperature: String, val icon: WeatherIconKind?, val probability: Float, val probabilityText: String)
 
 data class DayUi(
+    /** "2026-12-26": per aprire il confronto tra modelli su quel giorno. */
+    val date: String,
     val label: String,
     val dayOfMonth: String,
     val min: String,
@@ -67,7 +69,7 @@ object TodayPresenter {
             temperature = c.temperature.deg(),
             condition = WeatherCodes.description(c.weatherCode),
             conditionIcon = WeatherCodes.icon(c.weatherCode),
-            feelsLine = "Percepita ${c.apparentTemperature.deg()} · Max ${today?.temperatureMax.deg()} · Min ${today?.temperatureMin.deg()}",
+            feelsLine = "Feels like ${c.apparentTemperature.deg()} · High ${today?.temperatureMax.deg()} · Low ${today?.temperatureMin.deg()}",
             reliability = reliability(f, now.toLocalDate()),
             rain = rain(f, now),
             hours = hours(f, now),
@@ -78,11 +80,11 @@ object TodayPresenter {
 
     fun reliability(f: Forecast, date: LocalDate): ReliabilityUi {
         val r = Reliability.forDay(f.models, date.toString())
-            ?: return ReliabilityUi("Affidabilità non disponibile", "Confronto tra modelli non ancora scaricato", 0)
+            ?: return ReliabilityUi("Reliability not available", "Model comparison not downloaded yet", 0)
         val tol = Reliability.AGREEMENT_TOLERANCE.oneDecimal()
         return ReliabilityUi(
-            title = "Affidabilità ${r.level.label.lowercase()}",
-            subtitle = "${r.agreeingCount} modelli su ${r.modelCount} concordi entro ±$tol°",
+            title = "${r.level.label} reliability",
+            subtitle = "${r.agreeingCount} of ${r.modelCount} models agree within ±$tol°",
             dots = when (r.level) { ReliabilityLevel.HIGH -> 3; ReliabilityLevel.MEDIUM -> 2; ReliabilityLevel.LOW -> 1 },
         )
     }
@@ -120,26 +122,26 @@ object TodayPresenter {
         if (values.isEmpty()) return null
         val first = values.indexOfFirst { it >= RAIN_THRESHOLD_MM_15 }
         return when {
-            first < 0 -> possibleRain(f, now)?.let { "Possibile ($it%)" } ?: "Niente in 2 h"
-            first == 0 -> "Pioggia in corso"
-            else -> "Arriva in ~${first * 15} min"
+            first < 0 -> possibleRain(f, now)?.let { "Possible ($it%)" } ?: "None in 2 h"
+            first == 0 -> "Raining now"
+            else -> "Arriving in ~${first * 15} min"
         }
     }
 
     fun rain(f: Forecast, now: LocalDateTime): RainUi {
         val values = next2h(f, now)
         if (values.isEmpty()) {
-            return RainUi("Pioggia nelle prossime ore non disponibile", "", emptyList(), listOf("Ora", "+1 h", "+2 h"))
+            return RainUi("Rain for the next hours not available", "", emptyList(), listOf("Now", "+1 h", "+2 h"))
         }
         val first = values.indexOfFirst { it >= RAIN_THRESHOLD_MM_15 }
         val title = when {
-            first < 0 -> possibleRain(f, now)?.let { "Pioggia possibile nelle prossime 2 ore ($it%)" }
-                ?: "Niente pioggia nelle prossime 2 ore"
+            first < 0 -> possibleRain(f, now)?.let { "Rain possible in the next 2 hours ($it%)" }
+                ?: "No rain in the next 2 hours"
             else -> {
                 // Intensità: picco dei 15 minuti successivi all'inizio, convertito in mm/h.
                 val peak = values.drop(first).take(4).max() * 4
                 val kind = RainIntensity.label(peak)
-                if (first == 0) "Pioggia $kind in corso" else "Pioggia $kind tra ${first * 15} min"
+                if (first == 0) "${kind.replaceFirstChar { it.uppercase() }} rain now" else "${kind.replaceFirstChar { it.uppercase() }} rain in ${first * 15} min"
             }
         }
         val nextHour = values.take(4).sum()
@@ -148,7 +150,7 @@ object TodayPresenter {
             title = title,
             amount = if (nextHour >= 0.1) "${nextHour.oneDecimal()} mm in 1 h" else "",
             bars = values.map { (it / max).toFloat().coerceIn(0f, 1f) },
-            labels = listOf("Ora", "+1 h", "+2 h"),
+            labels = listOf("Now", "+1 h", "+2 h"),
         )
     }
 
@@ -160,7 +162,7 @@ object TodayPresenter {
         if (start < 0) return emptyList()
         return f.hourly.drop(start).take(count).mapIndexed { i, h ->
             HourUi(
-                label = if (i == 0) "Ora" else h.time.substring(11, 13),
+                label = if (i == 0) "Now" else h.time.substring(11, 13),
                 temperature = h.temperature.deg(),
                 icon = h.weatherCode?.let { WeatherCodes.icon(it) },
                 probability = ((h.precipitationProbability ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f),
@@ -179,7 +181,8 @@ object TodayPresenter {
             val min = d.temperatureMin ?: lo
             val max = d.temperatureMax ?: min
             DayUi(
-                label = if (date == today) "Oggi" else shortWeekday(date),
+                date = d.date,
+                label = if (date == today) "Today" else shortWeekday(date),
                 dayOfMonth = date.dayOfMonth.toString(),
                 min = d.temperatureMin.deg(),
                 max = d.temperatureMax.deg(),
@@ -197,18 +200,18 @@ object TodayPresenter {
             c.windDirectionDeg?.let { append(" ${compass(it)}") }
         }
         return listOf(
-            DetailUi(DetailKind.WIND, "Vento", wind),
-            DetailUi(DetailKind.UV, "UV max", today?.uvIndexMax?.let { kotlin.math.round(it).toInt().toString() } ?: "—"),
-            DetailUi(DetailKind.HUMIDITY, "Umidità", c.humidityPercent.percent()),
-            DetailUi(DetailKind.PRESSURE, "Pressione", c.pressureHpa?.let { "${it.toInt()} hPa" } ?: "—"),
-            DetailUi(DetailKind.SUNRISE, "Alba", com.rossweather.ui.common.isoTime(today?.sunrise)),
-            DetailUi(DetailKind.SUNSET, "Tramonto", com.rossweather.ui.common.isoTime(today?.sunset)),
+            DetailUi(DetailKind.WIND, "Wind", wind),
+            DetailUi(DetailKind.UV, "Max UV", today?.uvIndexMax?.let { kotlin.math.round(it).toInt().toString() } ?: "—"),
+            DetailUi(DetailKind.HUMIDITY, "Humidity", c.humidityPercent.percent()),
+            DetailUi(DetailKind.PRESSURE, "Pressure", c.pressureHpa?.let { "${it.toInt()} hPa" } ?: "—"),
+            DetailUi(DetailKind.SUNRISE, "Sunrise", com.rossweather.ui.common.isoTime(today?.sunrise)),
+            DetailUi(DetailKind.SUNSET, "Sunset", com.rossweather.ui.common.isoTime(today?.sunset)),
         )
     }
 
     /** Direzione di provenienza del vento in 8 settori. */
     fun compass(deg: Double): String {
-        val names = listOf("N", "NE", "E", "SE", "S", "SO", "O", "NO")
+        val names = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
         return names[(((deg % 360) + 360) % 360 / 45.0 + 0.5).toInt() % 8]
     }
 }

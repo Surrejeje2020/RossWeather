@@ -41,7 +41,7 @@ class LocationRepository(
     suspend fun ensureDefault() {
         if (dao.count() == 0) {
             val id = dao.insert(
-                LocationEntity(name = "Torino", region = "Piemonte", latitude = 45.0703, longitude = 7.6869, position = 0),
+                LocationEntity(name = "Turin", region = "Piedmont", latitude = 45.0703, longitude = 7.6869, position = 0),
             )
             settings.setSelectedLocationId(id)
         }
@@ -120,8 +120,8 @@ class LocationRepository(
     private fun LocationEntity.toModel() = SavedLocation(id, name, region, latitude, longitude, isDevice)
 
     companion object {
-        const val DEVICE_NAME = "La mia posizione"
-        const val DEVICE_REGION = "Posizione attuale"
+        const val DEVICE_NAME = "My location"
+        const val DEVICE_REGION = "Current location"
         private const val MOVE_THRESHOLD_KM = 1.0
 
         /** Distanza ortodromica (haversine). */

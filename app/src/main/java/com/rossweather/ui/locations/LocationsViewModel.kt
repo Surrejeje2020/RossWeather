@@ -58,9 +58,9 @@ class LocationsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
-                SearchState.Error("Nessuna connessione")
+                SearchState.Error("No connection")
             } catch (e: Exception) {
-                SearchState.Error("Ricerca non riuscita")
+                SearchState.Error("Search failed")
             }
         }
 
@@ -99,7 +99,7 @@ class LocationsViewModel(
     /** Da chiamare dopo la richiesta del permesso. */
     fun useDeviceLocation(granted: Boolean, done: () -> Unit) {
         if (!granted) {
-            locateError.value = "Permesso di posizione negato. Si può concedere dalle impostazioni di Android."
+            locateError.value = "Location permission denied. You can grant it in Android settings."
             return
         }
         viewModelScope.launch {
@@ -108,7 +108,7 @@ class LocationsViewModel(
             try {
                 val id = repo.updateDevice(locator)
                 if (id == null) {
-                    locateError.value = "Posizione non disponibile: controlla che la localizzazione sia attiva."
+                    locateError.value = "Location not available: check that location is turned on."
                 } else {
                     repo.select(id)
                     done()

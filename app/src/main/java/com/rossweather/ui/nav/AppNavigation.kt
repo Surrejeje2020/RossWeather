@@ -80,10 +80,10 @@ import com.rossweather.ui.today.TodayViewModel
 private const val LOCATIONS_ROUTE = "localita"
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    Today("oggi", "Oggi", AppIcons.NavToday),
-    Models("modelli", "Modelli", AppIcons.NavModels),
+    Today("oggi", "Today", AppIcons.NavToday),
+    Models("modelli", "Models", AppIcons.NavModels),
     Radar("radar", "Radar", AppIcons.NavRadar),
-    More("altro", "Altro", AppIcons.NavMore),
+    More("altro", "More", AppIcons.NavMore),
 }
 
 @Composable
@@ -125,6 +125,10 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                     onRefresh = vm::refresh,
                     onManageLocations = { nav.navigate(LOCATIONS_ROUTE) { launchSingleTop = true } },
                     onOpenModels = { goTo(Tab.Models) },
+                    onOpenDay = { date ->
+                        container.modelsFocus.value = date
+                        goTo(Tab.Models)
+                    },
                 )
             }
             composable(LOCATIONS_ROUTE) {
@@ -146,7 +150,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
             }
             composable(Tab.Models.route) {
                 val vm: ModelsViewModel = viewModel(
-                    factory = viewModelFactory { initializer { ModelsViewModel(container.locations, container.weather) } },
+                    factory = viewModelFactory { initializer { ModelsViewModel(container.locations, container.weather, container.modelsFocus) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 ModelsScreen(
@@ -214,7 +218,7 @@ private fun BottomBar(current: String?, badge: Tab?, onSelect: (Tab) -> Unit) {
                                 .offset(x = 3.dp, y = (-2).dp)
                                 .size(9.dp)
                                 .background(Yaru.Accent, CircleShape)
-                                .semantics { contentDescription = "Aggiornamento disponibile" },
+                                .semantics { contentDescription = "Update available" },
                         )
                     }
                 }
@@ -279,17 +283,17 @@ private fun UpdateBanner(versionName: String, onOpen: () -> Unit, onDismiss: () 
             .fillMaxWidth()
             .background(Yaru.Surface)
             .drawBehind { drawLine(Yaru.Border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .clickable(onClickLabel = "Apri gli aggiornamenti", onClick = onOpen)
+            .clickable(onClickLabel = "Open updates", onClick = onOpen)
             .heightIn(min = 48.dp)
             .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(8.dp).background(Yaru.Accent, CircleShape))
         Spacer(Modifier.width(10.dp))
-        Text("Nuova versione $versionName disponibile", style = MaterialTheme.typography.bodySmall, color = Yaru.Text, modifier = Modifier.weight(1f))
-        Text("Vedi", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
+        Text("Version $versionName is available", style = MaterialTheme.typography.bodySmall, color = Yaru.Text, modifier = Modifier.weight(1f))
+        Text("View", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Yaru.AccentText)
         Box(
-            Modifier.size(48.dp).clickable(onClickLabel = "Chiudi avviso", onClick = onDismiss),
+            Modifier.size(48.dp).clickable(onClickLabel = "Dismiss", onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) { Icon(AppIcons.Close, null, tint = Yaru.TextSecondary, modifier = Modifier.size(18.dp)) }
     }

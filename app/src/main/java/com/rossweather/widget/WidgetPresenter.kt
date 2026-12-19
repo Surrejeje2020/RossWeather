@@ -61,15 +61,15 @@ object WidgetPresenter {
             rainSoon = rainSoon,
             reliability = rel?.level?.label,
             reliabilityText = rel?.let {
-                "${it.agreeingCount} modelli su ${it.modelCount} concordi entro ±${Reliability.AGREEMENT_TOLERANCE.oneDecimal()}°"
-            } ?: "Confronto tra modelli non ancora scaricato",
+                "${it.agreeingCount} of ${it.modelCount} models agree within ±${Reliability.AGREEMENT_TOLERANCE.oneDecimal()}°"
+            } ?: "Model comparison not downloaded yet",
             reliabilityDots = when (rel?.level) {
                 ReliabilityLevel.HIGH -> 3
                 ReliabilityLevel.MEDIUM -> 2
                 ReliabilityLevel.LOW -> 1
                 null -> 0
             },
-            maxMin = "Max ${today?.temperatureMax.deg()} · Min ${today?.temperatureMin.deg()}",
+            maxMin = "High ${today?.temperatureMax.deg()} · Low ${today?.temperatureMin.deg()}",
             hours = if (idx < 0) emptyList() else f.hourly.drop(idx + 1).take(12).map { h ->
                 WidgetHour(
                     label = h.time.substring(11, 13),
@@ -78,7 +78,7 @@ object WidgetPresenter {
                     probability = ((h.precipitationProbability ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f),
                 )
             },
-            staleNote = if (age > STALE_NOTE_MS) "Dati delle ${clockTime(f.fetchedAtMillis)}" else null,
+            staleNote = if (age > STALE_NOTE_MS) "Data from ${clockTime(f.fetchedAtMillis)}" else null,
         )
     }
 
@@ -88,18 +88,18 @@ object WidgetPresenter {
         if (q.size >= 4) {
             val first = q.indexOfFirst { it >= TodayPresenter.RAIN_THRESHOLD_MM_15 }
             return when {
-                first == 0 -> "Pioggia in corso" to true
-                first > 0 -> "Pioggia tra ${first * 15} min" to true
-                else -> TodayPresenter.possibleRain(f, now)?.let { "Pioggia possibile ($it%)" to true }
-                    ?: ("Niente pioggia in 2 h" to false)
+                first == 0 -> "Raining now" to true
+                first > 0 -> "Rain in ${first * 15} min" to true
+                else -> TodayPresenter.possibleRain(f, now)?.let { "Rain possible ($it%)" to true }
+                    ?: ("No rain in 2 h" to false)
             }
         }
         val wet = nextHours.take(6).indexOfFirst { (it.precipitationMm ?: 0.0) >= 0.2 }
         return when {
-            wet == 0 -> "Pioggia in corso" to true
-            wet > 0 -> "Pioggia verso le ${nextHours[wet].time.substring(11, 13)}" to true
-            nextHours.isEmpty() -> "Previsione non disponibile" to false
-            else -> "Niente pioggia in 6 h" to false
+            wet == 0 -> "Raining now" to true
+            wet > 0 -> "Rain around ${nextHours[wet].time.substring(11, 13)}:00" to true
+            nextHours.isEmpty() -> "Forecast not available" to false
+            else -> "No rain in 6 h" to false
         }
     }
 
