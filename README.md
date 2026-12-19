@@ -16,7 +16,8 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Confronto modelli: mediana e fascia min-max, dettaglio per modello al tocco, divergenze | fatto, da provare su telefono |
 | Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
 | Aggiornamento dall'app (GitHub Releases, SHA-256, PackageInstaller) e GitHub Action di rilascio | fatto, prima release da pubblicare |
-| Widget, notifiche meteo, allerte | da fare |
+| Widget Home: Meteo attuale, Affidabilità oggi, Prossime ore (Glance) | fatto, da provare su telefono |
+| Notifiche meteo, allerte, impostazioni | da fare |
 
 ## Struttura
 
@@ -87,6 +88,16 @@ Serve JDK 17+ e l'Android SDK (compileSdk 37.2).
 ./gradlew :app:assembleDebug       # APK in app/build/outputs/apk/debug/
 scripts/release.sh                 # APK firmato + latest.json in dist/ (serve il keystore)
 ```
+
+## Widget
+
+Tre widget (Jetpack Glance), come nel mockup: **Meteo attuale** 2×2 (temperatura, condizione, pioggia imminente), **Affidabilità oggi** 2×2 (il tocco apre Modelli) e **Prossime ore** 4×2 (ora, icona, temperatura, barra della probabilità di pioggia; il numero di ore segue la larghezza, le icone spariscono se il widget è basso).
+
+- Mostrano la località selezionata nell'app e leggono solo la cache: senza rete resta l'ultimo dato, con l'orario se ha più di 2 ore. Se la cache ha più di un'ora, la temperatura viene dalla previsione oraria dell'ora in corso invece che dalle condizioni del download.
+- `WidgetRefreshWorker` (WorkManager, ogni 30 minuti, solo se c'è almeno un widget) scarica dati nuovi se quelli in cache hanno più di 25 minuti, poi ridisegna i widget. In background non chiede la posizione: usa l'ultima salvata.
+- Quando l'app scarica dati o cambia località, i widget si aggiornano subito.
+- Le icone dei widget sono vector drawable (`res/drawable/ic_w_*.xml`) con gli stessi tracciati di `AppIcons`.
+- Logica in `WidgetPresenter.kt` (test sui dati reali); il contenuto dei widget è verificato con `glance-appwidget-testing`. L'aspetto non si può renderizzare qui: va controllato sul telefono.
 
 ## Aggiornamento dall'app
 

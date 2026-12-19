@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo dei widget (mockup: rgba(31,31,31,0.92), angoli 28 dp). Da Android 12 il sistema arrotonda comunque. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#EB1F1F1F" />
+    <corners android:radius="28dp" />
+</shape>

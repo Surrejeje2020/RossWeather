@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // versionCode deve crescere sempre: serve all'aggiornamento dall'app.
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         // Dove l'app cerca le nuove versioni (repository pubblico: nessun token).
         buildConfigField("String", "UPDATE_URL", "\"https://github.com/surrejeje2020/rossweather/releases/latest/download/latest.json\"")
     }
@@ -61,6 +61,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions {
+        // Gli stub di android.jar restituiscono valori di default: basta per i test del contenuto dei widget.
+        unitTests.isReturnDefaultValues = true
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -87,6 +91,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
@@ -97,4 +102,5 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.glance.appwidget.testing)
 }

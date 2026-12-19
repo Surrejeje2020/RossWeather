@@ -13,6 +13,7 @@ import com.rossweather.weather.WeatherIconKind
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 /** Tutto ciò che la schermata Oggi mostra, già calcolato e formattato. Logica pura, testabile. */
 data class TodayUi(
@@ -57,7 +58,7 @@ enum class DetailKind { WIND, UV, HUMIDITY, PRESSURE, SUNRISE, SUNSET }
 object TodayPresenter {
 
     /** Sotto questa soglia (mm in 15 minuti) la pioggia non si considera. */
-    private const val RAIN_THRESHOLD_MM_15 = 0.05
+    const val RAIN_THRESHOLD_MM_15 = 0.05
 
     fun present(f: Forecast, now: LocalDateTime): TodayUi {
         val c = f.current
@@ -87,12 +88,30 @@ object TodayPresenter {
     }
 
     /** Precipitazione (mm per 15 min) delle prossime 2 ore, dal quarto d'ora in corso. */
-    private fun next2h(f: Forecast, now: LocalDateTime): List<Double> {
+    fun next2h(f: Forecast, now: LocalDateTime): List<Double> {
         val slotStart = now.truncatedTo(ChronoUnit.HOURS).plusMinutes((now.minute / 15) * 15L)
         return f.minutely15
             .filter { runCatching { !LocalDateTime.parse(it.time).isBefore(slotStart) }.getOrDefault(false) }
             .take(8)
             .map { it.precipitationMm ?: 0.0 }
+    }
+
+    /** Sopra questa probabilità oraria la pioggia si dà come possibile anche se i quarti d'ora sono a zero. */
+    const val POSSIBLE_RAIN_PROBABILITY = 50.0
+
+    /**
+     * Probabilità massima di pioggia nell'ora in corso e nelle due successive, se supera la soglia.
+     * Open-Meteo può dare codice "pioggia debole" e probabilità alta con quantità 0,0 mm: meglio non dire "niente pioggia".
+     */
+    fun possibleRain(f: Forecast, now: LocalDateTime): Int? {
+        val start = now.truncatedTo(ChronoUnit.HOURS)
+        val end = start.plusHours(2)
+        return f.hourly
+            .filter { h -> runCatching { LocalDateTime.parse(h.time) }.getOrNull()?.let { !it.isBefore(start) && !it.isAfter(end) } == true }
+            .mapNotNull { it.precipitationProbability }
+            .maxOrNull()
+            ?.takeIf { it >= POSSIBLE_RAIN_PROBABILITY }
+            ?.roundToInt()
     }
 
     /** Testo breve per il radar: "Arriva in ~30 min", "In corso", "Niente in 2 h"; null se mancano dati. */
@@ -101,7 +120,7 @@ object TodayPresenter {
         if (values.isEmpty()) return null
         val first = values.indexOfFirst { it >= RAIN_THRESHOLD_MM_15 }
         return when {
-            first < 0 -> "Niente in 2 h"
+            first < 0 -> possibleRain(f, now)?.let { "Possibile ($it%)" } ?: "Niente in 2 h"
             first == 0 -> "Pioggia in corso"
             else -> "Arriva in ~${first * 15} min"
         }
@@ -114,7 +133,8 @@ object TodayPresenter {
         }
         val first = values.indexOfFirst { it >= RAIN_THRESHOLD_MM_15 }
         val title = when {
-            first < 0 -> "Niente pioggia nelle prossime 2 ore"
+            first < 0 -> possibleRain(f, now)?.let { "Pioggia possibile nelle prossime 2 ore ($it%)" }
+                ?: "Niente pioggia nelle prossime 2 ore"
             else -> {
                 // Intensità: picco dei 15 minuti successivi all'inizio, convertito in mm/h.
                 val peak = values.drop(first).take(4).max() * 4

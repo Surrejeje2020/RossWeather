@@ -32,6 +32,39 @@
             </intent-filter>
         </activity>
         <receiver
+            android:name=".widget.CurrentWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_current_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_current" />
+        </receiver>
+        <receiver
+            android:name=".widget.ReliabilityWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_reliability_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_reliability" />
+        </receiver>
+        <receiver
+            android:name=".widget.HoursWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_hours_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hours" />
+        </receiver>
+        <receiver
             android:name=".update.InstallReceiver"
             android:exported="false" />
     </application>

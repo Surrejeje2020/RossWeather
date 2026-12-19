@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name" translatable="false">RossWeather</string>
+    <string name="widget_current_label">Meteo attuale</string>
+    <string name="widget_current_description">Temperatura, condizione e pioggia imminente</string>
+    <string name="widget_reliability_label">Affidabilità</string>
+    <string name="widget_reliability_description">Quanto i modelli sono concordi oggi</string>
+    <string name="widget_hours_label">Prossime ore</string>
+    <string name="widget_hours_description">Temperatura e probabilità di pioggia ora per ora</string>
 </resources>

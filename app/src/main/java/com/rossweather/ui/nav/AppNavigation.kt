@@ -103,7 +103,12 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
 
     val open by openRequest.collectAsStateWithLifecycle()
     LaunchedEffect(open) {
-        if (open == MainActivity.OPEN_MORE) goTo(Tab.More)
+        when (open) {
+            MainActivity.OPEN_MORE -> goTo(Tab.More)
+            MainActivity.OPEN_MODELS -> goTo(Tab.Models)
+            null -> {}
+            else -> goTo(Tab.Today)
+        }
         openRequest.value = null
     }
 
