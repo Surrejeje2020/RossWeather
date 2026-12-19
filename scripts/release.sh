@@ -30,10 +30,11 @@ if [[ -n "${EXPECTED_TAG:-}" && "$EXPECTED_TAG" != "v$VERSION_NAME" ]]; then
   exit 1
 fi
 # versionCode deve superare quello già pubblicato, altrimenti l'app non vede l'aggiornamento.
-PUBLISHED="$(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" 2>/dev/null \
-  | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])' 2>/dev/null || true)"
-if [[ -n "$PUBLISHED" && "$VERSION_CODE" -le "$PUBLISHED" ]]; then
-  echo "Errore: versionCode $VERSION_CODE non supera quello pubblicato ($PUBLISHED)." >&2
+read -r PUB_CODE PUB_NAME < <(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" 2>/dev/null \
+  | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d["versionCode"], d["versionName"])' 2>/dev/null) || true
+# Stessa versione già pubblicata: è una nuova corsa della stessa release, si sostituiscono i file.
+if [[ -n "${PUB_CODE:-}" && "$VERSION_CODE" -le "$PUB_CODE" && "$VERSION_NAME" != "$PUB_NAME" ]]; then
+  echo "Errore: versionCode $VERSION_CODE non supera quello pubblicato ($PUB_CODE, $PUB_NAME)." >&2
   exit 1
 fi
 NOTES="note-di-rilascio/$VERSION_NAME.md"
