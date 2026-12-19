@@ -9,6 +9,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rossweather.RossWeatherApp
+import com.rossweather.widget.clock.ClockWidgets
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -19,13 +20,14 @@ object WidgetUpdater {
     suspend fun hasWidgets(context: Context): Boolean {
         val manager = GlanceAppWidgetManager(context)
         return listOf(CurrentWidget::class.java, ReliabilityWidget::class.java, HoursWidget::class.java)
-            .any { manager.getGlanceIds(it).isNotEmpty() }
+            .any { manager.getGlanceIds(it).isNotEmpty() } || ClockWidgets.hasAny(context)
     }
 
     suspend fun updateAll(context: Context) {
         CurrentWidget().updateAll(context)
         ReliabilityWidget().updateAll(context)
         HoursWidget().updateAll(context)
+        ClockWidgets.updateAll(context)
     }
 
     fun schedule(context: Context) {

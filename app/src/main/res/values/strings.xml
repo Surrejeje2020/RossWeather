@@ -6,4 +6,10 @@
     <string name="widget_reliability_description">How closely the models agree today</string>
     <string name="widget_hours_label">Next hours</string>
     <string name="widget_hours_description">Hourly temperature and chance of rain</string>
+    <string name="widget_clock_classic_label">Clock · Classic</string>
+    <string name="widget_clock_classic_description">Large time over a weather photo, with date and temperature</string>
+    <string name="widget_clock_analog_label">Clock · Analog</string>
+    <string name="widget_clock_analog_description">Analog clock over a weather photo</string>
+    <string name="widget_clock_panel_label">Clock · Panel</string>
+    <string name="widget_clock_panel_description">Time over a weather photo, with the next hours on a glass panel</string>
 </resources>

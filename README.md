@@ -19,6 +19,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Widget Home: Meteo attuale, Affidabilità oggi, Prossime ore (Glance) | fatto, da provare su telefono |
 | Tema chiaro e scuro che segue il telefono (app e widget); testi dell'app in inglese | fatto, da provare su telefono |
 | Notifiche: pioggia in arrivo, riepilogo mattutino, allerte della Protezione Civile (con card in Oggi) | fatto, da provare su telefono |
+| Widget orologio meteo: Classico, Analogico, Pannello, con foto per ogni condizione | fatto, da provare su telefono |
 | Impostazioni (unità), dettaglio giorno | da fare |
 
 ## Struttura
@@ -123,6 +124,29 @@ Tre widget (Jetpack Glance), come nel mockup: **Meteo attuale** 2×2 (temperatur
 - Le icone dei widget sono vector drawable (`res/drawable/ic_w_*.xml`) con gli stessi tracciati di `AppIcons`.
 - Logica in `WidgetPresenter.kt` (test sui dati reali); il contenuto dei widget è verificato con `glance-appwidget-testing`. L'aspetto non si può renderizzare qui: va controllato sul telefono.
 
+## Widget orologio
+
+Tre widget separati, ognuno con il suo provider e senza schermata di configurazione: **Orologio · Classico** (ora grande, data, meteo in basso), **Orologio · Analogico** (quadrante con numeri e tacche sulla foto) e **Orologio · Pannello** (ora, data e pannello vetro con meteo e prossime 3 fasce orarie). Base 2×2, ridimensionabili.
+
+- Sono `RemoteViews` classici (`widget/clock/ClockWidgets.kt`), non Glance: servono `TextClock` e `AnalogClock`, che il launcher fa avanzare da solo senza aggiornamenti dall'app.
+- L'ora è nel formato 24 ore; la data (`EEEE d MMMM`) segue la lingua del telefono, quindi su un telefono in italiano si legge "sabato 19 dicembre". Il resto del widget è in inglese come l'app.
+- Lo sfondo è una foto scelta dal codice meteo WMO (stesse icone di `WeatherCodes`), con un velo scuro di intensità diversa per foto e stile:
+
+| Codici WMO | Sfondo | Velo (digitale / analogico) |
+|---|---|---|
+| 0–1 di giorno | `bg_clear_day` (spiaggia) | 0,45 / 0,34 |
+| 0–1 di notte (tra tramonto e alba) | `bg_clear_night` (Via Lattea) | 0,25 / 0,22 |
+| 2–3, 45, 48 e codici non previsti | `bg_cloudy` (lago nella nebbia) | 0,38 / 0,34 |
+| 51–67, 80–82 | `bg_rain` (strada bagnata) | 0,38 / 0,30 |
+| 95–99 | `bg_thunderstorm` (fulmini) | 0,32 / 0,28 |
+| 71–77, 85–86 | `bg_snow` (montagne innevate) | 0,40 / 0,28 |
+
+- Gli effetti (pioggia, neve, nuvole, sole, stelle, fulmine) sono vector drawable statici sopra la foto. L'animazione a fotogrammi è rimandata: va provata sul telefono, perché un widget non può ridisegnarsi spesso senza consumare batteria.
+- **Lancetta dei secondi**: c'è solo da Android 12 (API 31, `layout-v31/clock_analog.xml`), perché prima `AnalogClock` non la supporta nei widget. Il passo lo decide il sistema (`config_defaultAnalogClockSecondsHandFps`, di solito 1 scatto al secondo) e l'app non lo può cambiare: un movimento continuo vero non è possibile in un widget. La lancetta si ferma quando il widget non è visibile. Sotto Android 12 il quadrante ha solo ore e minuti.
+- Dati e aggiornamento come gli altri widget: località selezionata, solo cache, `WidgetRefreshWorker` ogni 30 minuti; se i dati hanno più di 2 ore compare l'orario dell'ultimo download.
+- Le dimensioni dei testi seguono la grandezza del widget (scala tra 0,45 e 1,3 del disegno da 280 dp); sotto ~240 dp la riga del Classico usa la forma compatta "Clear · 3° / 11°".
+- Quadrante, lancette, effetti e icone sono generati da `scripts/clock_widget_drawables.py` (richiede `fonttools`): i numeri del quadrante sono i tracciati del font Ubuntu Sans Light. Logica dei dati in `ClockPresenter.kt`, con test.
+
 ## Aggiornamento dall'app
 
 Solo la versione firmata (`release`, pacchetto `com.rossweather`) si aggiorna da sola; l'APK di prova (`com.rossweather.debug`) no.
@@ -158,4 +182,5 @@ keyAlias=rossweather
 - Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
 - Allerte: Dipartimento della Protezione Civile, Bollettino di criticità nazionale, CC BY 4.0.
 - Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.
+- Foto del widget orologio: [Pexels](https://www.pexels.com/license/), licenza Pexels. Spiaggia: [Asad Photo Maldives](https://www.pexels.com/photo/stunning-tropical-beach-with-turquoise-waters-28408486/); Via Lattea: [Mengliu Di](https://www.pexels.com/photo/milky-way-over-mountains-at-night-3213577/); lago nella nebbia: [foto 17170040](https://www.pexels.com/photo/lake-with-fog-17170040/) (autore non indicato nei crediti ricevuti); pioggia: [Marcus Lenk](https://www.pexels.com/photo/city-street-in-rain-5721946/); temporale: [Ahmet Yuksek](https://www.pexels.com/photo/thunderstorm-over-hills-18015078/); neve: [eberhard grossgasteiger](https://www.pexels.com/photo/mountain-beside-body-of-water-708921/). Ritagli quadrati 640×640.
 - Font Ubuntu Sans: Ubuntu Font Licence 1.0, testo in [`licenses/`](licenses/UBUNTU-FONT-LICENCE.txt).

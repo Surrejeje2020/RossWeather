@@ -65,6 +65,39 @@
                 android:resource="@xml/widget_hours" />
         </receiver>
         <receiver
+            android:name=".widget.clock.ClassicClockWidget"
+            android:exported="true"
+            android:label="@string/widget_clock_classic_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_classic" />
+        </receiver>
+        <receiver
+            android:name=".widget.clock.AnalogClockWidget"
+            android:exported="true"
+            android:label="@string/widget_clock_analog_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_analog" />
+        </receiver>
+        <receiver
+            android:name=".widget.clock.PanelClockWidget"
+            android:exported="true"
+            android:label="@string/widget_clock_panel_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_panel" />
+        </receiver>
+        <receiver
             android:name=".update.InstallReceiver"
             android:exported="false" />
     </application>

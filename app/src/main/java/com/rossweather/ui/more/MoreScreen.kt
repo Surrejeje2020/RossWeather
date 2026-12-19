@@ -94,6 +94,12 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Map", "OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors.")
                 HorizontalDivider(color = Yaru.Border)
+                Attribution(
+                    "Clock widget photos",
+                    "Pexels licence. Beach: Asad Photo Maldives. Milky Way: Mengliu Di. Lake with fog: pexels.com/photo/17170040. " +
+                        "Rain: Marcus Lenk. Thunderstorm: Ahmet Yuksek. Snow: eberhard grossgasteiger.",
+                )
+                HorizontalDivider(color = Yaru.Border)
                 Attribution("Font", "Ubuntu Sans, Ubuntu Font Licence 1.0.")
             }
         }

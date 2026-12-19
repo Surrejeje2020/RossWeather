@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget orologio, stile 2 · Analogico. Quadrante e lancette sono vector drawable 280×280:
+  AnalogClock li riduce alla dimensione del widget. Android 12+: lancetta dei secondi; il sistema la fa avanzare a scatti (di norma 1 al secondo).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/clock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/clock_shape_32"
+    android:clipToOutline="true"
+    tools:ignore="HardcodedText,UseCompoundDrawables,UselessLeaf"
+    tools:targetApi="31">
+
+    <ImageView
+        android:id="@+id/clock_photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_clear_day" />
+
+    <ImageView
+        android:id="@+id/clock_dim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:src="@android:color/black"
+        android:alpha="0.34" />
+
+    <ImageView
+        android:id="@+id/clock_fx"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/fx_sun" />
+
+    <ImageView
+        android:id="@+id/clock_shade_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.6"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/clock_shade_bottom" />
+
+    <LinearLayout
+        android:id="@+id/clock_below"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="44dp">
+
+        <ImageView
+            android:id="@+id/clock_icon"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_clock_sun" />
+
+        <TextView
+            android:id="@+id/clock_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:fontFamily="@font/ubuntu_sans_medium"
+            android:text="9°"
+            android:textColor="#FFFFFFFF"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <AnalogClock
+        android:id="@+id/clock_analog"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:dial="@drawable/clock_dial"
+        android:hand_hour="@drawable/clock_hand_hour"
+        android:hand_minute="@drawable/clock_hand_minute"
+        android:hand_second="@drawable/clock_hand_second" />
+</FrameLayout>
