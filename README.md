@@ -191,6 +191,8 @@ Solo la versione firmata (`release`, pacchetto `com.rossweather`) si aggiorna da
 
 La GitHub Action `.github/workflows/release.yml` esegue i test, lancia `scripts/release.sh` (APK firmato, verifica con apksigner, SHA-256, `latest.json`) e crea la release (o completa quella pubblicata dal sito) con APK, `.sha256` e `latest.json`. Lo script si ferma se il tag non corrisponde a versionName, se mancano le note, se l'APK non è firmato o se versionCode non supera quello già pubblicato.
 
+Una release creata dal sito avvia due corse dell'Action (evento della release e push del tag). Compila solo la prima: la seconda trova già `latest.json` nella release e si ferma. Due build danno APK con byte diversi, e fino alla 0.9.0 la seconda sostituiva i file già annunciati, così le app che avevano letto il primo `latest.json` rifiutavano il download per hash diverso. Dalla 0.9.1, inoltre, l'app rilegge `latest.json` subito prima di scaricare.
+
 **Firma.** Il keystore di release non è nel repository. L'Action lo prende da due segreti del repository (Settings → Secrets and variables → Actions): `ROSSWEATHER_KEYSTORE_BASE64` (il file `.jks` in base64) e `ROSSWEATHER_KEYSTORE_PASSWORD`. Alias `rossweather`. Impronta SHA-256 del certificato: `e7:6a:8e:56:47:0b:82:9a:c6:a4:8d:f5:ac:32:8c:20:86:62:4f:b0:0c:71:c8:27:8e:3e:34:46:19:6c:8b:04`. Se il keystore si perde, le versioni future non potranno aggiornare quella installata (servirà disinstallare e reinstallare).
 
 In locale si può usare lo stesso script con un file `keystore.properties` (ignorato da git) nella radice:

@@ -123,12 +123,17 @@ class UpdateManager(
     }
 
     /** Pulsante "Aggiorna": download, verifica, permesso, installazione. */
-    fun start(info: UpdateInfo) {
+    fun start(requested: UpdateInfo) {
         if (!enabled || busy) return
-        current = info
+        current = requested
         job = scope.launch {
+            var info = requested
             try {
                 _state.value = UpdateState.Downloading(info, 0, info.size)
+                // latest.json riletto subito prima: se la release è stata ripubblicata (APK e hash nuovi),
+                // con i dati vecchi la verifica fallirebbe a ogni tentativo. Senza rete si prova con quelli noti.
+                info = runCatching { check() }.getOrNull()?.takeIf { it.versionCode >= requested.versionCode } ?: requested
+                current = info
                 val apk = downloader.download(info, dir) { done, total -> _state.value = UpdateState.Downloading(info, done, total) }
                 _state.value = UpdateState.Verifying(info)
                 withContext(Dispatchers.IO) { installer.verify(apk, info) }
