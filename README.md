@@ -11,7 +11,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 |---|---|
 | Struttura progetto (Kotlin, Compose, MVVM, Room, DataStore, Retrofit) | fatto |
 | Schermata **Oggi** con dati reali Open-Meteo, cache offline, affidabilità tra modelli | fatto |
-| Navigazione in basso (Oggi, Modelli, Radar, Altro) | fatto; Altro mostra per ora solo attribuzioni e versione |
+| Navigazione in basso (Oggi, Modelli, Radar, Altro) | fatto; Altro contiene unità, notifiche, widget, aggiornamenti e attribuzioni |
 | Località: ricerca per nome, posizione GPS, elenco con ordinamento ed eliminazione | fatto, da provare su telefono |
 | Confronto modelli: mediana e fascia min-max, dettaglio per modello al tocco, divergenze | fatto, da provare su telefono |
 | Radar: mappa MapLibre, animazione delle ultime 2 ore, Protezione Civile con RainViewer di riserva | fatto, da provare su telefono |
@@ -20,7 +20,9 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Tema chiaro e scuro che segue il telefono (app e widget); testi dell'app in inglese | fatto, da provare su telefono |
 | Notifiche: pioggia in arrivo, riepilogo mattutino, allerte della Protezione Civile (con card in Oggi) | fatto, da provare su telefono |
 | Widget orologio meteo: Classico, Analogico, Pannello, con foto per ogni condizione | fatto, da provare su telefono |
-| Impostazioni (unità), dettaglio giorno | da fare |
+| Unità di misura (°C/°F, km/h, m/s, mph, nodi, mm/pollici) | fatto, da provare su telefono |
+| Dettaglio giorno: ore, pioggia, vento, alba e tramonto, affidabilità | fatto, da provare su telefono |
+| Effetti animati nei widget orologio (6 fotogrammi, disattivabili) | fatto, da provare su telefono |
 
 ## Struttura
 
@@ -32,6 +34,8 @@ app/src/main/java/com/rossweather/
   data/           repository: la UI osserva la cache, refresh() scarica e aggiorna
   ui/theme/       token Yaru (dal mockup), font Ubuntu Sans, icone lineari
   ui/today/       schermata Oggi: presenter (logica pura, testata), ViewModel, Compose
+  ui/day/         dettaglio giorno: presenter, ViewModel, Compose
+  ui/more/        schermata Altro: unità, notifiche, widget, aggiornamenti
   weather/radar/  interfaccia RadarProvider, fallback, palette comune dei tile
   data/radar/     provider Radar-DPC e RainViewer, ricolorazione dei tile per MapLibre
   ui/radar/       schermata Radar: mappa, animazione, legenda
@@ -60,7 +64,17 @@ Temperatura, pioggia o vento, nelle prossime 48 ore (orario) o nei prossimi 14 g
 - Tocco o trascinamento sul grafico: valori di ogni modello in quell'istante; la tabella passa a quel giorno.
 - Tocco su una riga della tabella: la linea di quel modello viene evidenziata (bianca col tema scuro, scura col tema chiaro).
 - **Dove i modelli divergono**: per temperatura e vento cerca il modello che si discosta dalla mediana degli altri (soglie 3 °C e 15 km/h, per almeno 3 ore di fila) e dice da quando; per la pioggia confronta i totali del periodo, solo tra i modelli che coprono almeno l'80% della finestra. Logica in `ModelsPresenter.kt`, con test sui dati reali.
-- La card Affidabilità nella schermata Oggi apre questa schermata.
+- La card Affidabilità nella schermata Oggi apre questa schermata, e così "Compare models" nel dettaglio di un giorno, già posizionata su quel giorno.
+
+## Dettaglio giorno
+
+Si apre toccando un giorno nella lista dei 14 giorni in Oggi; le frecce in alto passano al giorno prima o dopo.
+
+- In alto: massima, minima, condizione, pioggia del giorno con la probabilità massima.
+- Affidabilità del giorno, con la forbice delle massime tra i modelli; il tocco apre Modelli su quel giorno.
+- Ora per ora (oggi dall'ora in corso, gli altri giorni tutte le 24 ore): icona, temperatura, probabilità di pioggia con barra, quantità se almeno 0,1 mm, vento.
+- Dettagli: alba, tramonto, durata del giorno, UV massimo, vento massimo, ore con pioggia probabile (almeno 50%).
+- Tutto viene dalla cache, come Oggi: niente chiamate in più. Logica in `DayPresenter.kt`, con test sui dati reali.
 
 ## Località
 
@@ -114,6 +128,15 @@ Si accendono e spengono in **More → Notifications** (su Android 13+ l'app chie
 - I widget usano coppie di colori giorno/notte (`Widgets.kt`, `res/values*/widget_colors.xml`).
 - Tutti i testi dell'app (schermate, widget, notifiche, errori, note di rilascio) sono in inglese; README e commenti nel codice restano in italiano.
 
+## Unità di misura
+
+In Altro → Units: temperatura (°C, °F), vento (km/h, m/s, mph, nodi), pioggia (mm, pollici). Valgono per schermate, widget e notifiche.
+
+- Open-Meteo, la cache e tutti i calcoli (affidabilità, soglie di pioggia, divergenze) restano in °C, km/h e mm: si converte solo quando un valore viene mostrato (`weather/Units.kt`, funzioni in `ui/common/Format.kt`). Cambiare unità non richiede un nuovo download.
+- Le differenze di temperatura ("entro ±1,5°") si convertono senza lo spostamento di 32°: in °F diventano ±2,7°.
+- Nel grafico dei Modelli le serie e le soglie di discordanza si convertono insieme; le tacche dell'asse restano tonde anche con i pollici (passi da 0,01 in su).
+- La pioggia ha un decimale in mm e due in pollici.
+
 ## Widget
 
 Tre widget (Jetpack Glance), come nel mockup: **Meteo attuale** 2×2 (temperatura, condizione, pioggia imminente), **Affidabilità oggi** 2×2 (il tocco apre Modelli) e **Prossime ore** 4×2 (ora, icona, temperatura, barra della probabilità di pioggia; il numero di ore segue la larghezza, le icone spariscono se il widget è basso).
@@ -141,7 +164,9 @@ Tre widget separati, ognuno con il suo provider e senza schermata di configurazi
 | 95–99 | `bg_thunderstorm` (fulmini) | 0,32 / 0,28 |
 | 71–77, 85–86 | `bg_snow` (montagne innevate) | 0,40 / 0,28 |
 
-- Gli effetti (pioggia, neve, nuvole, sole, stelle, fulmine) sono vector drawable statici sopra la foto. L'animazione a fotogrammi è rimandata: va provata sul telefono, perché un widget non può ridisegnarsi spesso senza consumare batteria.
+- Gli effetti (pioggia, neve, nuvole, sole, stelle, temporale) sono animati a fotogrammi: 6 vector drawable per effetto (`fx_<nome>_0..5`) in un `ViewFlipper`, che il launcher fa girare da solo senza aggiornamenti dall'app e solo mentre la finestra del launcher è visibile (con lo schermo spento o un'app aperta si ferma). Il ciclo si richiude senza salti: la pioggia scende di un'altezza intera a giro, la neve di mezza; stelle, nuvole e sole cambiano piano.
+- Passo per fotogramma: pioggia e temporale 160 ms, neve 350, sole 500, stelle 700, nuvole 900. Nel temporale lampo e saetta restano fermi: un lampo a ogni giro (circa un secondo) sarebbe troppo.
+- Altro → Widgets → "Animated clock widgets" spegne l'animazione: tutti i fotogrammi diventano il primo e il giro passa a un'ora. Un widget animato occupa un po' più di memoria nel launcher (fino a 6 immagini della dimensione del widget).
 - **Lancetta dei secondi**: c'è solo da Android 12 (API 31, `layout-v31/clock_analog.xml`), perché prima `AnalogClock` non la supporta nei widget. Il passo lo decide il sistema (`config_defaultAnalogClockSecondsHandFps`, di solito 1 scatto al secondo) e l'app non lo può cambiare: un movimento continuo vero non è possibile in un widget. La lancetta si ferma quando il widget non è visibile. Sotto Android 12 il quadrante ha solo ore e minuti.
 - Dati e aggiornamento come gli altri widget: località selezionata, solo cache, `WidgetRefreshWorker` ogni 30 minuti; se i dati hanno più di 2 ore compare l'orario dell'ultimo download.
 - Le dimensioni dei testi seguono la grandezza del widget (scala tra 0,45 e 1,3 del disegno da 280 dp); sotto ~240 dp la riga del Classico usa la forma compatta "Clear · 3° / 11°".

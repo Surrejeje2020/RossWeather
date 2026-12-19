@@ -12,6 +12,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.rossweather.alerts.AlertLevel
 import com.rossweather.alerts.BulletinStore
 import kotlinx.coroutines.flow.Flow
+import com.rossweather.weather.RainUnit
+import com.rossweather.weather.TemperatureUnit
+import com.rossweather.weather.UnitPrefs
+import com.rossweather.weather.Units
+import com.rossweather.weather.WindUnit
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -111,6 +118,36 @@ class SettingsStore(private val context: Context) : SelectionStore, BulletinStor
     private val permissionAskedKey = booleanPreferencesKey("notify_permission_asked")
     val notificationPermissionAsked: Flow<Boolean> = context.dataStore.data.map { it[permissionAskedKey] ?: false }
     suspend fun setNotificationPermissionAsked() { context.dataStore.edit { it[permissionAskedKey] = true } }
+
+    // Unità di misura (vedi [Units]: i dati restano metrici, si converte solo per mostrarli)
+    private val unitTemperatureKey = stringPreferencesKey("unit_temperature")
+    private val unitWindKey = stringPreferencesKey("unit_wind")
+    private val unitRainKey = stringPreferencesKey("unit_rain")
+
+    val units: Flow<UnitPrefs> = context.dataStore.data.map { p ->
+        val d = UnitPrefs()
+        UnitPrefs(
+            temperature = p[unitTemperatureKey]?.let { v -> TemperatureUnit.entries.firstOrNull { it.name == v } } ?: d.temperature,
+            wind = p[unitWindKey]?.let { v -> WindUnit.entries.firstOrNull { it.name == v } } ?: d.wind,
+            rain = p[unitRainKey]?.let { v -> RainUnit.entries.firstOrNull { it.name == v } } ?: d.rain,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setUnits(u: UnitPrefs) {
+        context.dataStore.edit {
+            it[unitTemperatureKey] = u.temperature.name
+            it[unitWindKey] = u.wind.name
+            it[unitRainKey] = u.rain.name
+        }
+    }
+
+    // Widget orologio: effetti animati (pioggia, neve, stelle...) o fermi.
+    private val clockAnimationKey = booleanPreferencesKey("clock_animation")
+    val clockAnimation: Flow<Boolean> = context.dataStore.data.map { it[clockAnimationKey] ?: true }.distinctUntilChanged()
+    suspend fun setClockAnimation(on: Boolean) { context.dataStore.edit { it[clockAnimationKey] = on } }
+
+    /** Per i lavori in background, che possono partire prima che l'app abbia letto le impostazioni. */
+    suspend fun loadUnits() = Units.set(units.first())
 
     override val bulletinJson: Flow<String?> = context.dataStore.data.map { it[bulletinKey] }
     override suspend fun setBulletinJson(json: String) { context.dataStore.edit { it[bulletinKey] = json } }

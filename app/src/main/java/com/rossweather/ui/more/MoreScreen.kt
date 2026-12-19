@@ -35,6 +35,7 @@ import com.rossweather.ui.common.clockTime
 import com.rossweather.ui.theme.Yaru
 import com.rossweather.update.UpdateInfo
 import com.rossweather.update.UpdateState
+import com.rossweather.weather.UnitPrefs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -47,6 +48,8 @@ data class MoreUi(
     val available: UpdateInfo?,
     val lastCheck: Long?,
     val notifications: NotificationsUi,
+    val units: UnitPrefs = UnitPrefs(),
+    val clockAnimation: Boolean = true,
 )
 
 class MoreActions(
@@ -56,6 +59,8 @@ class MoreActions(
     val onGrantInstall: () -> Unit,
     val onConfirmInstall: () -> Unit,
     val notifications: NotificationActions,
+    val onUnits: (UnitPrefs) -> Unit = {},
+    val onClockAnimation: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -76,9 +81,31 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Section("Units")
+            YaruCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                UnitsCard(ui.units, actions.onUnits)
+            }
+
             Section("Notifications")
             YaruCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                 NotificationsCard(ui.notifications, actions.notifications)
+            }
+
+            Section("Widgets")
+            YaruCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                Toggle(
+                    "Animated clock widgets",
+                    "Rain, snow, stars and clouds move while the clock widget is on screen. Turn off to save battery.",
+                    ui.clockAnimation,
+                    actions.onClockAnimation,
+                )
+                HorizontalDivider(color = Yaru.Border)
+                Text(
+                    "Widgets refresh every 30 minutes, and right away when the app downloads new data.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Yaru.TextSecondary,
+                    modifier = Modifier.padding(vertical = 10.dp),
+                )
             }
 
             Section("Updates")

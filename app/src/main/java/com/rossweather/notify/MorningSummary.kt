@@ -1,7 +1,7 @@
 package com.rossweather.notify
 
 import com.rossweather.ui.common.deg
-import com.rossweather.ui.common.oneDecimal
+import com.rossweather.ui.common.rainText
 import com.rossweather.ui.today.TodayPresenter
 import com.rossweather.weather.Forecast
 import com.rossweather.weather.Reliability
@@ -30,7 +30,7 @@ object MorningSummary {
                 val start = if (from.substring(0, 2).toInt() <= now.hour) "Rain likely now" else "Rain likely from $from"
                 if (p != null) "$start ($p%)." else "$start."
             }
-            (day.precipitationSumMm ?: 0.0) >= RAIN_HOUR_MM -> "Some rain possible (${day.precipitationSumMm!!.oneDecimal()} mm)."
+            (day.precipitationSumMm ?: 0.0) >= RAIN_HOUR_MM -> "Some rain possible (${day.precipitationSumMm.rainText()})."
             else -> "No rain expected."
         }
         val reliability = Reliability.forDay(f.models, date)?.let { "Reliability: ${it.level.label.lowercase()}." }

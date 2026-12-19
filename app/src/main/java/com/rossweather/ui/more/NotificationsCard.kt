@@ -98,7 +98,7 @@ fun NotificationsCard(ui: NotificationsUi, actions: NotificationActions) {
 }
 
 @Composable
-private fun Toggle(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -124,7 +124,7 @@ private fun Toggle(title: String, text: String, checked: Boolean, onChange: (Boo
 }
 
 @Composable
-private fun LevelChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun LevelChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Text(
         label,

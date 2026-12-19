@@ -77,6 +77,7 @@ object NotificationScheduler {
 class RainWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = (applicationContext as RossWeatherApp).container
+        c.settings.loadUnits()
         if (!c.settings.notifications.first().rain) return Result.success()
         val loc = c.locations.selected.first() ?: return Result.success()
         c.weather.refreshIfStale(loc, TimeUnit.MINUTES.toMillis(25))
@@ -95,6 +96,7 @@ class RainWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 class MorningSummaryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = (applicationContext as RossWeatherApp).container
+        c.settings.loadUnits()
         val s = c.settings.notifications.first()
         if (!s.summary) return Result.success()
         try {
@@ -134,6 +136,7 @@ class MorningSummaryWorker(context: Context, params: WorkerParameters) : Corouti
 class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = (applicationContext as RossWeatherApp).container
+        c.settings.loadUnits()
         val s = c.settings.notifications.first()
         if (!s.alerts) return Result.success()
         val current = c.alerts.bulletin.first()

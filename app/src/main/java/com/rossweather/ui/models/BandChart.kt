@@ -81,7 +81,7 @@ fun BandChart(
         // Griglia e asse y.
         chart.yTicks.forEach { t ->
             drawLine(border, Offset(left, y(t)), Offset(size.width, y(t)), 1f)
-            val txt = if (t % 1.0 == 0.0) t.roundToInt().toString() else t.toString().replace('.', ',')
+            val txt = if (t % 1.0 == 0.0) t.roundToInt().toString() else t.toString()
             drawLabel(measurer, txt + if (chart.unit == "°") "°" else "", labelStyle, Offset(0f, y(t) - 7.dp.toPx()))
         }
         // Asse x.

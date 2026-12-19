@@ -1,11 +1,14 @@
 package com.rossweather.ui.models
 
 import com.rossweather.ui.common.AppLocale
-import com.rossweather.ui.common.oneDecimal
+import com.rossweather.ui.common.deg
+import com.rossweather.ui.common.rainNumber
+import com.rossweather.ui.common.rainText
 import com.rossweather.ui.common.shortWeekday
 import com.rossweather.weather.Forecast
 import com.rossweather.weather.ModelForecast
 import com.rossweather.weather.Reliability
+import com.rossweather.weather.Units
 import com.rossweather.weather.WeatherModel
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -16,10 +19,35 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-enum class Variable(val label: String, val unit: String) {
-    TEMPERATURE("Temperature", "°"),
-    RAIN("Rain", " mm"),
-    WIND("Wind", " km/h"),
+enum class Variable(val label: String) {
+    TEMPERATURE("Temperature"),
+    RAIN("Rain"),
+    WIND("Wind"),
+    ;
+
+    /** Unità mostrata dopo il numero, secondo le impostazioni: "°", " mm", " in", " km/h"... */
+    val unit: String get() = when (this) {
+        TEMPERATURE -> "°"
+        RAIN -> " ${Units.current.rain.label}"
+        WIND -> " ${Units.current.wind.label}"
+    }
+
+    /** Decimali dei valori: solo la pioggia ne ha (1 in mm, 2 in pollici). */
+    val decimals: Int get() = if (this == RAIN) Units.current.rain.decimals else 0
+
+    /** Da °C, mm, km/h (dati) all'unità scelta. */
+    fun display(v: Double): Double = when (this) {
+        TEMPERATURE -> Units.temperature(v)
+        RAIN -> Units.rain(v)
+        WIND -> Units.wind(v)
+    }
+
+    /** Come [display], ma per differenze e soglie (per la temperatura senza lo spostamento di 32°). */
+    fun displayDelta(v: Double): Double = when (this) {
+        TEMPERATURE -> Units.temperatureDelta(v)
+        RAIN -> Units.rain(v)
+        WIND -> Units.wind(v)
+    }
 }
 
 enum class Horizon(val label: String) { HOURS_48("48 hours"), DAYS_14("14 days") }
@@ -43,6 +71,8 @@ data class ChartUi(
     val xLabels: List<Pair<Int, String>>,
     val yTicks: List<Double>,
     val unit: String,
+    /** Decimali per i valori del grafico (0 tranne la pioggia). */
+    val decimals: Int,
     val models: List<WeatherModel>,
 )
 
@@ -61,7 +91,7 @@ data class ModelsUi(
 /** Logica pura della schermata Modelli. */
 object ModelsPresenter {
 
-    /** Oltre questa dispersione (per temperatura e vento) i modelli si considerano discordi. */
+    /** Oltre questa dispersione (°C e km/h, temperatura e vento) i modelli si considerano discordi. */
     private val THRESHOLD = mapOf(Variable.TEMPERATURE to 3.0, Variable.WIND to 15.0)
 
     fun present(
@@ -91,6 +121,7 @@ object ModelsPresenter {
             xLabels = xLabels(points, horizon, now.toLocalDate()),
             yTicks = ticks(points, variable),
             unit = variable.unit,
+            decimals = variable.decimals,
             models = f.models.map { it.model },
         )
         val windowLabel = if (horizon == Horizon.HOURS_48) "next 48 hours" else "next 14 days"
@@ -117,7 +148,7 @@ object ModelsPresenter {
                     Variable.TEMPERATURE -> m.hourlyTemperature.getOrNull(idx)
                     Variable.RAIN -> m.hourlyPrecipitation.getOrNull(idx)
                     Variable.WIND -> m.hourlyWindSpeed.getOrNull(idx)
-                }
+                }?.let(variable::display)
             }
             point(times[idx], if (i == 0) "Now" else times[idx].substring(11, 16), values)
         }
@@ -136,7 +167,7 @@ object ModelsPresenter {
                         .filter { m.hourlyTime[it].startsWith(date) }
                         .mapNotNull { m.hourlyWindSpeed.getOrNull(it) }
                         .maxOrNull()
-                }
+                }?.let(variable::display)
             }
             point(date, dayName(LocalDate.parse(date), today), values)
         }
@@ -179,14 +210,19 @@ object ModelsPresenter {
         var lo = all.min()
         var hi = all.max()
         if (variable != Variable.TEMPERATURE) lo = 0.0
-        if (variable == Variable.RAIN) hi = maxOf(hi, 1.0)
-        if (hi - lo < 2) { hi += 1; lo -= if (variable == Variable.TEMPERATURE) 1.0 else 0.0 }
+        // Le soglie sono in °C, mm, km/h e si convertono nell'unità del grafico.
+        if (variable == Variable.RAIN) hi = maxOf(hi, variable.displayDelta(1.0))
+        val minSpan = if (variable == Variable.RAIN) variable.displayDelta(1.0) else variable.displayDelta(2.0)
+        if (hi - lo < minSpan) { hi += minSpan / 2; lo -= if (variable == Variable.TEMPERATURE) minSpan / 2 else 0.0 }
         val raw = (hi - lo) / 3
-        val step = listOf(0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0).first { it >= raw }
-        val start = floor(lo / step) * step
-        val end = ceil(hi / step) * step
-        return generateSequence(start) { it + step }.takeWhile { it <= end + 1e-9 }.toList()
+        val step = STEPS.firstOrNull { it >= raw } ?: STEPS.last()
+        val start = floor(lo / step + 1e-9)
+        val end = ceil(hi / step - 1e-9)
+        // Multipli interi del passo: niente errori di somma come 0.30000000000000004.
+        return (start.toInt()..end.toInt()).map { (it * step * 1000).roundToInt() / 1000.0 }
     }
+
+    private val STEPS = listOf(0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0)
 
     // ---- Dove i modelli divergono ----
 
@@ -194,7 +230,7 @@ object ModelsPresenter {
         if (variable == Variable.RAIN) rainDivergence(points, horizon) else spreadDivergence(points, variable, horizon, today)
 
     private fun spreadDivergence(points: List<ChartPoint>, variable: Variable, horizon: Horizon, today: LocalDate): DivergenceUi {
-        val threshold = THRESHOLD.getValue(variable)
+        val threshold = variable.displayDelta(THRESHOLD.getValue(variable))
         val unit = variable.unit
         val spreads = points.map { p -> if (p.values.values.count { it != null } >= 3 && p.max != null) p.max - p.min!! else null }
         val persist = if (horizon == Horizon.HOURS_48) 3 else 1
@@ -254,26 +290,28 @@ object ModelsPresenter {
             1 -> " The other model does not reach that far."
             else -> " The other models do not reach that far."
         }
-        if (hi < 0.5) return DivergenceUi("The models agree", "No model forecasts significant rain $window.$note", false)
+        val unit = Variable.RAIN.unit
+        fun r(v: Double) = rainNumber(v)
+        if (hi < Variable.RAIN.displayDelta(0.5)) return DivergenceUi("The models agree", "No model forecasts significant rain $window.$note", false)
         val med = Reliability.median(totals.values.toList())
-        if (hi - lo < maxOf(2.0, med * 0.5)) {
-            return DivergenceUi("The models agree", "Between ${lo.oneDecimal()} and ${hi.oneDecimal()} mm $window.$note", false)
+        if (hi - lo < maxOf(Variable.RAIN.displayDelta(2.0), med * 0.5)) {
+            return DivergenceUi("The models agree", "Between ${r(lo)} and ${r(hi)}$unit $window.$note", false)
         }
         if (totals.size == 2) {
             val (a, b) = totals.entries.sortedByDescending { it.value }
             return DivergenceUi(
                 "Where the models disagree",
-                "${a.key.label} forecasts ${a.value.oneDecimal()} mm $window, ${b.key.label} ${b.value.oneDecimal()} mm.$note",
+                "${a.key.label} forecasts ${r(a.value)}$unit $window, ${b.key.label} ${r(b.value)}$unit.$note",
                 true,
             )
         }
         val (outlier, total) = totals.maxByOrNull { (m, t) -> abs(t - Reliability.median(totals.filterKeys { it != m }.values.toList())) }!!
         val rest = totals.filterKeys { it != outlier }.values
-        val restText = if (rest.min().oneDecimal() == rest.max().oneDecimal()) "${rest.min().oneDecimal()} mm"
-        else "between ${rest.min().oneDecimal()} and ${rest.max().oneDecimal()} mm"
+        val restText = if (r(rest.min()) == r(rest.max())) "${r(rest.min())}$unit"
+        else "between ${r(rest.min())} and ${r(rest.max())}$unit"
         return DivergenceUi(
             "Where the models disagree",
-            "${outlier.label} forecasts ${total.oneDecimal()} mm $window, the others $restText.$note",
+            "${outlier.label} forecasts ${r(total)}$unit $window, the others $restText.$note",
             true,
         )
     }
@@ -286,7 +324,7 @@ object ModelsPresenter {
     }
 
     private fun fmt(v: Double, variable: Variable): String =
-        if (variable == Variable.RAIN) v.oneDecimal() else v.roundToInt().toString()
+        if (variable == Variable.RAIN) rainNumber(v) else v.roundToInt().toString()
 
     /** "From this evening", "From tomorrow afternoon", "From Saturday morning"; per il giornaliero "From Saturday 26". */
     fun whenPhrase(time: String, horizon: Horizon, today: LocalDate): String {
@@ -339,8 +377,8 @@ object ModelsPresenter {
         val rain = m.dailyPrecipitationSum.getOrNull(i)
         ModelRowUi(
             model = m.model,
-            max = max?.let { "${it.roundToInt()}°" } ?: "—",
-            rain = rain?.let { "${it.oneDecimal()} mm" } ?: "—",
+            max = max.deg(),
+            rain = rain.rainText(),
         )
     }
 }

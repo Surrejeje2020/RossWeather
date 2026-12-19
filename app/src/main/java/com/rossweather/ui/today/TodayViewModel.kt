@@ -10,6 +10,7 @@ import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.ui.common.nowAt
 import com.rossweather.weather.SavedLocation
+import com.rossweather.weather.Units
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +59,7 @@ class TodayViewModel(
     private val forecast = locations.selected
         .map { it?.id }
         .distinctUntilChanged()
-        .flatMapLatest { id -> if (id == null) flowOf(null to true) else weather.observe(id).map { it to false } }
+        .flatMapLatest { id -> if (id == null) flowOf(null to true) else weather.observe(id).combine(Units.flow) { f, _ -> f to false } }
 
     private val alerts = combine(locations.selected, alertsRepo.bulletin) { sel, b ->
         if (sel == null || b == null) return@combine null

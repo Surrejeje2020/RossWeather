@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sereno di giorno: alone del sole che pulsa. Fotogramma 3 di 6. Generato da scripts/clock_widget_drawables.py: non modificare a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster,VectorPath"
+    android:width="280dp"
+    android:height="280dp"
+    android:viewportWidth="280"
+    android:viewportHeight="280">
+    <path android:pathData="M157.80,34.00a74.20,74.20 0 1,0 148.40,0a74.20,74.20 0 1,0 -148.40,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="232" android:centerY="34" android:gradientRadius="74.2"
+                android:startColor="#95FFF3C4" android:endColor="#00FFF3C4" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M206.00,34.00a26.00,26.00 0 1,0 52.00,0a26.00,26.00 0 1,0 -52.00,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="232" android:centerY="34" android:gradientRadius="26"
+                android:startColor="#BFFFFBEA" android:endColor="#00FFFBEA" />
+        </aapt:attr>
+    </path>
+</vector>

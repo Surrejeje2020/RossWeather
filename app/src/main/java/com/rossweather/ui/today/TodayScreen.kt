@@ -326,7 +326,7 @@ private fun DaysCard(days: List<DayUi>, onOpenDay: (String) -> Unit) {
             Text("Reliability", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
         }
         Text(
-            "Reliability: how closely the weather models agree on the day's temperatures. Tap a day to see each model.",
+            "Reliability: how closely the weather models agree on the day's temperatures. Tap a day for its hour-by-hour forecast.",
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
         )
@@ -339,7 +339,7 @@ private fun DayRow(d: DayUi, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Compare models for ${d.label} ${d.dayOfMonth}", onClick = onClick)
+            .clickable(onClickLabel = "Open details for ${d.label} ${d.dayOfMonth}", onClick = onClick)
             .heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

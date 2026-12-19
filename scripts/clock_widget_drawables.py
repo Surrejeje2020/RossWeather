@@ -103,14 +103,27 @@ def hands():
     write("clock_hand_second", vector(path(f"M{C},36L{C},160", stroke="#FFFF4A3D", width=2) + pin(), "Lancetta dei secondi (Android 12+), con il perno."))
 
 
-# ---------- Effetti statici sopra la foto ----------
-def rain_strokes(rnd, count=22):
+# ---------- Effetti sopra la foto: FRAMES fotogrammi ciclici per ViewFlipper (il primo è anche quello statico) ----------
+FRAMES = 6
+SLANT = math.tan(math.radians(10))
+
+
+def rain_frame(drops, k, alpha_scale=1.0):
+    """Strisce 1,5x14 inclinate di 10 gradi; al fotogramma k scendono di k/FRAMES dell'altezza (giro completo = S)."""
     out = []
     dx, dy = 14 * math.sin(math.radians(10)), 14 * math.cos(math.radians(10))
-    for i in range(count):
-        x, y = rnd.uniform(0, S), rnd.uniform(-10, S)
-        out.append(path(f"M{x:.1f},{y:.1f}l{-dx:.2f},{dy:.2f}", stroke="#FFFFFFFF", width=1.5, alpha=rnd.uniform(0.35, 0.55)))
+    shift = k * S / FRAMES
+    for x, y, a in drops:
+        yy = (y + shift) % S
+        xx = (x - shift * SLANT) % S
+        # Una striscia che esce in basso rientra dall'alto (la parte fuori dal disegno viene tagliata).
+        for oy in (0, -S):
+            out.append(path(f"M{xx:.1f},{yy + oy:.1f}l{-dx:.2f},{dy:.2f}", stroke="#FFFFFFFF", width=1.5, alpha=a * alpha_scale))
     return "".join(out)
+
+
+def drops(rnd, count=22):
+    return [(rnd.uniform(0, S), rnd.uniform(0, S), rnd.uniform(0.35, 0.55)) for _ in range(count)]
 
 
 def glow(cx, cy, r, color, alpha_center):
@@ -123,27 +136,66 @@ def glow(cx, cy, r, color, alpha_center):
 '''
 
 
+def frames(name, comment, body, aapt=False):
+    for k in range(FRAMES):
+        write(f"fx_{name}_{k}", vector(body(k), f"{comment} Fotogramma {k + 1} di {FRAMES}.", aapt=aapt))
+
+
 def effects():
     rnd = random.Random(19)
-    write("fx_rain", vector(rain_strokes(rnd), "Pioggia: 22 strisce 1,5x14 inclinate di 10 gradi."))
-    # Neve: due strati di puntini, 3 px e 2 px, opacità bassa.
-    dots = "".join(path(circle(rnd.uniform(0, S), rnd.uniform(0, S), 1.5), fill="#FFFFFFFF", alpha=0.55) for _ in range(26))
-    dots += "".join(path(circle(rnd.uniform(0, S), rnd.uniform(0, S), 1.0), fill="#FFFFFFFF", alpha=0.4) for _ in range(34))
-    write("fx_snow", vector(dots, "Neve: due strati di puntini."))
-    # Nuvoloso: ellissi sfumate (cerchi radiali schiacciati).
-    clouds = ""
-    for cx, cy, r, a in [(70, 60, 90, 0.16), (220, 95, 80, 0.12), (150, 30, 70, 0.10)]:
-        clouds += f'    <group android:pivotX="{cx}" android:pivotY="{cy}" android:scaleY="0.45">\n' + glow(cx, cy, r, "FFFFFF", a) + "    </group>\n"
-    write("fx_clouds", vector(clouds, "Nuvoloso: ellissi chiare sfumate.", aapt=True))
-    # Sereno di giorno: alone di sole in alto a destra.
-    write("fx_sun", vector(glow(232, 34, 70, "FFF3C4", 0.55) + glow(232, 34, 26, "FFFBEA", 0.75), "Sereno di giorno: alone del sole.", aapt=True))
-    # Sereno di notte: stelle nella parte alta.
-    stars = "".join(path(circle(rnd.uniform(0, S), rnd.uniform(0, S * 0.65), rnd.choice([0.7, 0.9, 1.2])), fill="#FFFFFFFF", alpha=rnd.uniform(0.35, 0.9)) for _ in range(34))
-    write("fx_stars", vector(stars, "Sereno di notte: stelle."))
-    # Temporale: pioggia più bagliore del lampo e una saetta sottile.
-    storm = glow(60, 40, 130, "DDE6FF", 0.30) + rain_strokes(random.Random(7))
-    storm += path("M52,8L44,46L60,50L40,104", stroke="#FFFFFFFF", width=1.4, alpha=0.6)
-    write("fx_storm", vector(storm, "Temporale: lampo, saetta e pioggia.", aapt=True))
+    tau = 2 * math.pi
+
+    rain = drops(rnd)
+    frames("rain", "Pioggia: 22 strisce che cadono.", lambda k: rain_frame(rain, k))
+
+    # Neve: due strati di puntini, motivo che si ripete ogni S/2 in verticale: scende di S/2 a giro, ondeggiando.
+    half = S / 2
+    flakes = [(rnd.uniform(0, S), rnd.uniform(0, half), 1.5, 0.55, rnd.uniform(0, tau)) for _ in range(13)]
+    flakes += [(rnd.uniform(0, S), rnd.uniform(0, half), 1.0, 0.4, rnd.uniform(0, tau)) for _ in range(17)]
+
+    def snow(k):
+        out = ""
+        for x, y, r, a, ph in flakes:
+            yy = (y + k * half / FRAMES) % half
+            xx = (x + 3 * math.sin(tau * k / FRAMES + ph)) % S
+            for oy in (0, half, -half):
+                out += path(circle(xx, yy + oy, r), fill="#FFFFFFFF", alpha=a)
+        return out
+    frames("snow", "Neve: puntini che scendono ondeggiando.", snow)
+
+    # Nuvoloso: ellissi sfumate che vanno e vengono di qualche px.
+    clouds = [(70, 60, 90, 0.16, 10, 0.0), (220, 95, 80, 0.12, 8, 2.0), (150, 30, 70, 0.10, 12, 4.0)]
+
+    def cloud(k):
+        out = ""
+        for cx, cy, r, a, amp, ph in clouds:
+            x = cx + amp * math.sin(tau * k / FRAMES + ph)
+            out += f'    <group android:pivotX="{x:.1f}" android:pivotY="{cy}" android:scaleY="0.45">\n' + glow(round(x, 1), cy, r, "FFFFFF", a) + "    </group>\n"
+        return out
+    frames("clouds", "Nuvoloso: ellissi chiare che si spostano piano.", cloud, aapt=True)
+
+    # Sereno di giorno: alone del sole che pulsa appena.
+    def sun(k):
+        w = math.sin(tau * k / FRAMES)
+        return glow(232, 34, round(70 * (1 + 0.07 * w), 1), "FFF3C4", 0.55 * (1 + 0.08 * w)) + glow(232, 34, 26, "FFFBEA", 0.75)
+    frames("sun", "Sereno di giorno: alone del sole che pulsa.", sun, aapt=True)
+
+    # Sereno di notte: stelle; circa metà brillano a fasi diverse.
+    stars = [(rnd.uniform(0, S), rnd.uniform(0, S * 0.65), rnd.choice([0.7, 0.9, 1.2]), rnd.uniform(0.35, 0.9), rnd.random() < 0.5, rnd.uniform(0, tau)) for _ in range(34)]
+
+    def star(k):
+        out = ""
+        for x, y, r, a, twinkle, ph in stars:
+            aa = a * (0.6 + 0.4 * math.cos(tau * k / FRAMES + ph)) if twinkle else a
+            out += path(circle(x, y, r), fill="#FFFFFFFF", alpha=aa)
+        return out
+    frames("stars", "Sereno di notte: stelle che brillano.", star)
+
+    # Temporale: bagliore e saetta fissi (un lampo ogni secondo sarebbe troppo), pioggia che cade.
+    storm_rain = drops(random.Random(7))
+    bolt = path("M52,8L44,46L60,50L40,104", stroke="#FFFFFFFF", width=1.4, alpha=0.6)
+    frames("storm", "Temporale: lampo, saetta e pioggia che cade.",
+           lambda k: glow(60, 40, 130, "DDE6FF", 0.30) + rain_frame(storm_rain, k) + bolt, aapt=True)
 
 
 # ---------- Icone meteo dell'appendice: 24x24, contorno bianco ----------

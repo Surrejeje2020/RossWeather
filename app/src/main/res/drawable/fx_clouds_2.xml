@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nuvoloso: ellissi chiare che si spostano piano. Fotogramma 3 di 6. Generato da scripts/clock_widget_drawables.py: non modificare a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster,VectorPath"
+    android:width="280dp"
+    android:height="280dp"
+    android:viewportWidth="280"
+    android:viewportHeight="280">
+    <group android:pivotX="78.7" android:pivotY="60" android:scaleY="0.45">
+    <path android:pathData="M-11.30,60.00a90.00,90.00 0 1,0 180.00,0a90.00,90.00 0 1,0 -180.00,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="78.7" android:centerY="60" android:gradientRadius="90"
+                android:startColor="#28FFFFFF" android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    </group>
+    <group android:pivotX="213.5" android:pivotY="95" android:scaleY="0.45">
+    <path android:pathData="M133.50,95.00a80.00,80.00 0 1,0 160.00,0a80.00,80.00 0 1,0 -160.00,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="213.5" android:centerY="95" android:gradientRadius="80"
+                android:startColor="#1EFFFFFF" android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    </group>
+    <group android:pivotX="147.7" android:pivotY="30" android:scaleY="0.45">
+    <path android:pathData="M77.70,30.00a70.00,70.00 0 1,0 140.00,0a70.00,70.00 0 1,0 -140.00,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="147.7" android:centerY="30" android:gradientRadius="70"
+                android:startColor="#19FFFFFF" android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    </group>
+</vector>

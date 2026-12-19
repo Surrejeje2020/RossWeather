@@ -44,20 +44,26 @@ object ClockWidgets {
 
     suspend fun updateAll(context: Context) {
         val data = load(context)
+        val animate = animate(context)
         val manager = AppWidgetManager.getInstance(context)
         for (style in ClockStyle.entries) for (id in ids(context, style)) {
-            manager.updateAppWidget(id, views(context, style, data, manager.getAppWidgetOptions(id)))
+            manager.updateAppWidget(id, views(context, style, data, manager.getAppWidgetOptions(id), animate))
         }
     }
 
     suspend fun update(context: Context, style: ClockStyle, ids: IntArray) {
         val data = load(context)
+        val animate = animate(context)
         val manager = AppWidgetManager.getInstance(context)
-        for (id in ids) manager.updateAppWidget(id, views(context, style, data, manager.getAppWidgetOptions(id)))
+        for (id in ids) manager.updateAppWidget(id, views(context, style, data, manager.getAppWidgetOptions(id), animate))
     }
+
+    private suspend fun animate(context: Context): Boolean =
+        (context.applicationContext as RossWeatherApp).container.settings.clockAnimation.first()
 
     private suspend fun load(context: Context): ClockData {
         val c = (context.applicationContext as RossWeatherApp).container
+        c.settings.loadUnits()
         val loc = c.locations.selected.first() ?: return ClockPresenter.empty(null)
         val f = c.weather.observe(loc.id).first() ?: return ClockPresenter.empty(loc.name)
         return runCatching { ClockPresenter.present(f, loc.name, nowAt(f.timezone, f.utcOffsetSeconds), System.currentTimeMillis()) }
@@ -72,7 +78,7 @@ object ClockWidgets {
         return (side / DESIGN).coerceIn(0.45f, 1.3f)
     }
 
-    fun views(context: Context, style: ClockStyle, d: ClockData, options: Bundle?): RemoteViews {
+    fun views(context: Context, style: ClockStyle, d: ClockData, options: Bundle?, animate: Boolean = true): RemoteViews {
         val s = scale(options)
         val v = RemoteViews(context.packageName, style.layout)
         val px = { dp: Float -> (dp * s * context.resources.displayMetrics.density).roundToInt() }
@@ -81,7 +87,7 @@ object ClockWidgets {
 
         v.setImageViewResource(R.id.clock_photo, photo(d.background))
         v.setFloat(R.id.clock_dim, "setAlpha", if (style == ClockStyle.ANALOG) d.background.dimAnalog else d.background.dimDigital)
-        v.setImageViewResource(R.id.clock_fx, effect(d.background))
+        effect(v, d.background, animate)
         v.setImageViewResource(R.id.clock_icon, icon(d.background))
         v.setViewVisibility(R.id.clock_icon, if (d.temperature == null) android.view.View.GONE else android.view.View.VISIBLE)
         v.setTextViewText(R.id.clock_temp, d.temperature ?: "")
@@ -156,14 +162,36 @@ object ClockWidgets {
         ClockBackground.SNOW -> R.drawable.bg_snow
     }
 
-    /** Effetti statici: una base che funziona su ogni launcher (vedi README). */
-    fun effect(b: ClockBackground): Int = when (b) {
-        ClockBackground.CLEAR_DAY -> R.drawable.fx_sun
-        ClockBackground.CLEAR_NIGHT -> R.drawable.fx_stars
-        ClockBackground.CLOUDY -> R.drawable.fx_clouds
-        ClockBackground.RAIN -> R.drawable.fx_rain
-        ClockBackground.THUNDERSTORM -> R.drawable.fx_storm
-        ClockBackground.SNOW -> R.drawable.fx_snow
+    private val FX_VIEWS = intArrayOf(R.id.clock_fx_0, R.id.clock_fx_1, R.id.clock_fx_2, R.id.clock_fx_3, R.id.clock_fx_4, R.id.clock_fx_5)
+
+    /** I 6 fotogrammi dell'effetto (generati da scripts/clock_widget_drawables.py). */
+    fun effectFrames(b: ClockBackground): IntArray = when (b) {
+        ClockBackground.CLEAR_DAY -> intArrayOf(R.drawable.fx_sun_0, R.drawable.fx_sun_1, R.drawable.fx_sun_2, R.drawable.fx_sun_3, R.drawable.fx_sun_4, R.drawable.fx_sun_5)
+        ClockBackground.CLEAR_NIGHT -> intArrayOf(R.drawable.fx_stars_0, R.drawable.fx_stars_1, R.drawable.fx_stars_2, R.drawable.fx_stars_3, R.drawable.fx_stars_4, R.drawable.fx_stars_5)
+        ClockBackground.CLOUDY -> intArrayOf(R.drawable.fx_clouds_0, R.drawable.fx_clouds_1, R.drawable.fx_clouds_2, R.drawable.fx_clouds_3, R.drawable.fx_clouds_4, R.drawable.fx_clouds_5)
+        ClockBackground.RAIN -> intArrayOf(R.drawable.fx_rain_0, R.drawable.fx_rain_1, R.drawable.fx_rain_2, R.drawable.fx_rain_3, R.drawable.fx_rain_4, R.drawable.fx_rain_5)
+        ClockBackground.THUNDERSTORM -> intArrayOf(R.drawable.fx_storm_0, R.drawable.fx_storm_1, R.drawable.fx_storm_2, R.drawable.fx_storm_3, R.drawable.fx_storm_4, R.drawable.fx_storm_5)
+        ClockBackground.SNOW -> intArrayOf(R.drawable.fx_snow_0, R.drawable.fx_snow_1, R.drawable.fx_snow_2, R.drawable.fx_snow_3, R.drawable.fx_snow_4, R.drawable.fx_snow_5)
+    }
+
+    /** Millisecondi per fotogramma: pioggia veloce, neve lenta, stelle e nuvole lentissime. */
+    fun frameInterval(b: ClockBackground): Int = when (b) {
+        ClockBackground.RAIN, ClockBackground.THUNDERSTORM -> 160
+        ClockBackground.SNOW -> 350
+        ClockBackground.CLEAR_DAY -> 500
+        ClockBackground.CLEAR_NIGHT -> 700
+        ClockBackground.CLOUDY -> 900
+    }
+
+    /**
+     * Effetto a fotogrammi in un ViewFlipper: il launcher lo fa girare da solo, e solo mentre il widget è a schermo.
+     * Senza animazione tutti i fotogrammi sono il primo e il giro è di un'ora: l'effetto resta fermo.
+     */
+    private fun effect(v: RemoteViews, b: ClockBackground, animate: Boolean) {
+        val frames = effectFrames(b)
+        FX_VIEWS.forEachIndexed { i, id -> v.setImageViewResource(id, if (animate) frames[i] else frames[0]) }
+        v.setInt(R.id.clock_fx, "setFlipInterval", if (animate) frameInterval(b) else 3_600_000)
+        v.setDisplayedChild(R.id.clock_fx, 0)
     }
 
     fun icon(b: ClockBackground): Int = when (b) {

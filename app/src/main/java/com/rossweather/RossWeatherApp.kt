@@ -3,6 +3,8 @@ package com.rossweather
 import android.app.Application
 import com.rossweather.notify.NotificationScheduler
 import com.rossweather.update.UpdateWorker
+import com.rossweather.weather.Units
+import com.rossweather.widget.clock.ClockWidgets
 import com.rossweather.widget.WidgetSource
 import com.rossweather.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -27,11 +29,23 @@ class RossWeatherApp : Application() {
         container = AppContainer(this)
         MapLibre.getInstance(this)
         HttpRequestUtil.setOkHttpClient(container.mapOkHttp)
+        keepUnits()
         keepWidgetsInSync()
         keepNotificationsScheduled()
         if (container.updates.enabled) {
             container.updates.onAppStart()
             UpdateWorker.schedule(this)
+        }
+    }
+
+    /** Unità di misura scelte: valgono subito per schermate, widget e notifiche. */
+    private fun keepUnits() {
+        appScope.launch { container.settings.units.collect { Units.set(it) } }
+        // Animazione dei widget orologio accesa o spenta: si ridisegnano subito.
+        appScope.launch {
+            container.settings.clockAnimation.drop(1).collect {
+                if (ClockWidgets.hasAny(this@RossWeatherApp)) runCatching { ClockWidgets.updateAll(this@RossWeatherApp) }
+            }
         }
     }
 

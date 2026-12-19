@@ -1,5 +1,8 @@
 package com.rossweather.ui.nav
 
+import com.rossweather.ui.day.DayScreen
+import com.rossweather.ui.day.DayViewModel
+import com.rossweather.weather.Units
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -90,6 +93,7 @@ import com.rossweather.ui.today.TodayScreen
 import com.rossweather.ui.today.TodayViewModel
 
 private const val LOCATIONS_ROUTE = "localita"
+private const val DAY_ROUTE = "giorno"
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Today("oggi", "Today", AppIcons.NavToday),
@@ -137,7 +141,20 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                     onRefresh = vm::refresh,
                     onManageLocations = { nav.navigate(LOCATIONS_ROUTE) { launchSingleTop = true } },
                     onOpenModels = { goTo(Tab.Models) },
-                    onOpenDay = { date ->
+                    onOpenDay = { date -> nav.navigate("$DAY_ROUTE/$date") { launchSingleTop = true } },
+                )
+            }
+            composable("$DAY_ROUTE/{date}") { backStack ->
+                val start = backStack.arguments?.getString("date").orEmpty()
+                val vm: DayViewModel = viewModel(
+                    factory = viewModelFactory { initializer { DayViewModel(container.locations, container.weather, start) } },
+                )
+                val state by vm.state.collectAsStateWithLifecycle()
+                DayScreen(
+                    state,
+                    onBack = { nav.popBackStack() },
+                    onShow = vm::show,
+                    onCompareModels = { date ->
                         container.modelsFocus.value = date
                         goTo(Tab.Models)
                     },
@@ -192,7 +209,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         if (current == Tab.Today.route && update != null && !bannerDismissed) {
             UpdateBanner(update.versionName, onOpen = { goTo(Tab.More) }, onDismiss = { bannerDismissed = true })
         }
-        if (current != LOCATIONS_ROUTE) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
+        if (current != LOCATIONS_ROUTE && current?.startsWith(DAY_ROUTE) != true) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
     }
 }
 
@@ -260,6 +277,8 @@ private fun MoreRoute(container: AppContainer) {
     val lastCheck by updates.lastCheck.collectAsStateWithLifecycle(null)
     val notifySettings by container.settings.notifications.collectAsStateWithLifecycle(NotificationSettings())
     val selected by container.locations.selected.collectAsStateWithLifecycle(null)
+    val units by Units.flow.collectAsStateWithLifecycle()
+    val clockAnimation by container.settings.clockAnimation.collectAsStateWithLifecycle(true)
     val covered by produceState<Boolean?>(null, selected?.id) {
         value = selected?.let { loc -> withContext(Dispatchers.Default) { container.alerts.zones.zoneAt(loc.latitude, loc.longitude) != null } }
     }
@@ -288,6 +307,8 @@ private fun MoreRoute(container: AppContainer) {
             available = available,
             lastCheck = lastCheck,
             notifications = NotificationsUi(notifySettings, notifyAllowed, selected?.name, covered),
+            units = units,
+            clockAnimation = clockAnimation,
         ),
         MoreActions(
             onCheck = updates::checkNow,
@@ -317,6 +338,8 @@ private fun MoreRoute(container: AppContainer) {
                     }, m / 60, m % 60, true).show()
                 },
             ),
+            onUnits = { u -> scope.launch { container.settings.setUnits(u) } },
+            onClockAnimation = { on -> scope.launch { container.settings.setClockAnimation(on) } },
         ),
     )
 }

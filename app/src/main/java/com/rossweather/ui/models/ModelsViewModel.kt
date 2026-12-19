@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import com.rossweather.weather.Units
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -47,7 +48,8 @@ class ModelsViewModel(
     private val choices = MutableStateFlow(Choices())
 
     private val forecast = locations.selected.flatMapLatest { loc ->
-        if (loc == null) flowOf(null to "") else weather.observe(loc.id).let { f -> combine(f, flowOf(loc.name)) { a, b -> a to b } }
+        if (loc == null) flowOf(null to "") else // Le unità entrano nel calcolo: cambiarle rifà il grafico.
+        combine(weather.observe(loc.id), Units.flow) { a, _ -> a to loc.name }
     }
 
     init {

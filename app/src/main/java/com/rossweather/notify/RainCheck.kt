@@ -1,6 +1,6 @@
 package com.rossweather.notify
 
-import com.rossweather.ui.common.oneDecimal
+import com.rossweather.ui.common.rainText
 import com.rossweather.ui.today.TodayPresenter
 import com.rossweather.weather.Forecast
 import com.rossweather.weather.RainIntensity
@@ -30,7 +30,7 @@ object RainCheck {
         val kind = RainIntensity.label(next.max() * 4).replaceFirstChar { it.uppercase() }
         val minutes = first * 15
         val amount = next.sum()
-        val text = if (amount >= 0.1) "$locationName · ${amount.oneDecimal()} mm in the following hour" else locationName
+        val text = if (amount >= 0.1) "$locationName · ${amount.rainText()} in the following hour" else locationName
         return RainNotice("$kind rain in about $minutes min", text, minutes)
     }
 

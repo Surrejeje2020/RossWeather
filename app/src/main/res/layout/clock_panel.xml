@@ -26,13 +26,53 @@
         android:src="@android:color/black"
         android:alpha="0.45" />
 
-    <ImageView
+    <!-- Effetto meteo: 6 fotogrammi ciclici. Il sistema fa girare il flipper solo quando il widget è visibile. -->
+    <ViewFlipper
         android:id="@+id/clock_fx"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:src="@drawable/fx_sun" />
+        android:autoStart="true"
+        android:flipInterval="300"
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:id="@+id/clock_fx_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/fx_sun_0" />
+        <ImageView
+            android:id="@+id/clock_fx_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+        <ImageView
+            android:id="@+id/clock_fx_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+        <ImageView
+            android:id="@+id/clock_fx_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+        <ImageView
+            android:id="@+id/clock_fx_4"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+        <ImageView
+            android:id="@+id/clock_fx_5"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+    </ViewFlipper>
 
     <ImageView
         android:id="@+id/clock_shade_top"

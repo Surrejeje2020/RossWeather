@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rossweather.ui.common.CardShape
 import com.rossweather.ui.common.YaruCard
-import com.rossweather.ui.common.oneDecimal
+import com.rossweather.ui.common.AppLocale
 import com.rossweather.ui.theme.Yaru
 import com.rossweather.weather.WeatherModel
 import kotlin.math.roundToInt
@@ -189,7 +189,7 @@ private fun SelectedValues(chart: ChartUi, selectedIndex: Int?, highlighted: Wea
     }
     fun fmt(v: Double?) = when {
         v == null -> "—"
-        chart.unit == " mm" -> v.oneDecimal() + chart.unit
+        chart.decimals > 0 -> String.format(AppLocale, "%.${chart.decimals}f", v) + chart.unit
         else -> "${v.roundToInt()}${chart.unit}"
     }
     Text(

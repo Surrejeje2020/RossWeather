@@ -1,7 +1,9 @@
 package com.rossweather.ui.today
 
 import com.rossweather.ui.common.deg
-import com.rossweather.ui.common.oneDecimal
+import com.rossweather.ui.common.degDelta
+import com.rossweather.ui.common.rainText
+import com.rossweather.ui.common.windText
 import com.rossweather.ui.common.percent
 import com.rossweather.ui.common.shortWeekday
 import com.rossweather.weather.Forecast
@@ -81,10 +83,10 @@ object TodayPresenter {
     fun reliability(f: Forecast, date: LocalDate): ReliabilityUi {
         val r = Reliability.forDay(f.models, date.toString())
             ?: return ReliabilityUi("Reliability not available", "Model comparison not downloaded yet", 0)
-        val tol = Reliability.AGREEMENT_TOLERANCE.oneDecimal()
+        val tol = Reliability.AGREEMENT_TOLERANCE.degDelta()
         return ReliabilityUi(
             title = "${r.level.label} reliability",
-            subtitle = "${r.agreeingCount} of ${r.modelCount} models agree within ±$tol°",
+            subtitle = "${r.agreeingCount} of ${r.modelCount} models agree within ±$tol",
             dots = when (r.level) { ReliabilityLevel.HIGH -> 3; ReliabilityLevel.MEDIUM -> 2; ReliabilityLevel.LOW -> 1 },
         )
     }
@@ -148,7 +150,7 @@ object TodayPresenter {
         val max = values.max().coerceAtLeast(0.5)
         return RainUi(
             title = title,
-            amount = if (nextHour >= 0.1) "${nextHour.oneDecimal()} mm in 1 h" else "",
+            amount = if (nextHour >= 0.1) "${nextHour.rainText()} in 1 h" else "",
             bars = values.map { (it / max).toFloat().coerceIn(0f, 1f) },
             labels = listOf("Now", "+1 h", "+2 h"),
         )
@@ -196,7 +198,7 @@ object TodayPresenter {
     fun details(f: Forecast, today: com.rossweather.weather.DailyPoint?): List<DetailUi> {
         val c = f.current
         val wind = buildString {
-            append("${c.windSpeedKmh.toInt()} km/h")
+            append(c.windSpeedKmh.windText())
             c.windDirectionDeg?.let { append(" ${compass(it)}") }
         }
         return listOf(

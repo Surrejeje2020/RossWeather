@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sereno di giorno: alone del sole. Generato da scripts/clock_widget_drawables.py: non modificare a mano. -->
+<!-- Sereno di giorno: alone del sole che pulsa. Fotogramma 1 di 6. Generato da scripts/clock_widget_drawables.py: non modificare a mano. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     xmlns:tools="http://schemas.android.com/tools"
@@ -10,7 +10,7 @@
     android:viewportHeight="280">
     <path android:pathData="M162.00,34.00a70.00,70.00 0 1,0 140.00,0a70.00,70.00 0 1,0 -140.00,0z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="232" android:centerY="34" android:gradientRadius="70"
+            <gradient android:type="radial" android:centerX="232" android:centerY="34" android:gradientRadius="70.0"
                 android:startColor="#8CFFF3C4" android:endColor="#00FFF3C4" />
         </aapt:attr>
     </path>

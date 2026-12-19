@@ -2,7 +2,7 @@ package com.rossweather.widget
 
 import com.rossweather.ui.common.clockTime
 import com.rossweather.ui.common.deg
-import com.rossweather.ui.common.oneDecimal
+import com.rossweather.ui.common.degDelta
 import com.rossweather.ui.today.TodayPresenter
 import com.rossweather.weather.Forecast
 import com.rossweather.weather.HourlyPoint
@@ -61,7 +61,7 @@ object WidgetPresenter {
             rainSoon = rainSoon,
             reliability = rel?.level?.label,
             reliabilityText = rel?.let {
-                "${it.agreeingCount} of ${it.modelCount} models agree within ±${Reliability.AGREEMENT_TOLERANCE.oneDecimal()}°"
+                "${it.agreeingCount} of ${it.modelCount} models agree within ±${Reliability.AGREEMENT_TOLERANCE.degDelta()}"
             } ?: "Model comparison not downloaded yet",
             reliabilityDots = when (rel?.level) {
                 ReliabilityLevel.HIGH -> 3
