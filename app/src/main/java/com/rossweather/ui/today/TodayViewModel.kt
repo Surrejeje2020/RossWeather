@@ -7,6 +7,9 @@ import com.rossweather.alerts.AlertsRepository
 import com.rossweather.alerts.AlertsText
 import com.rossweather.data.ClimateRepository
 import com.rossweather.data.DeviceLocator
+import com.rossweather.rivers.RiversRepository
+import com.rossweather.ui.rivers.RiverRowUi
+import com.rossweather.ui.rivers.RiversPresenter
 import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.ui.common.nowAt
@@ -44,6 +47,10 @@ data class TodayState(
     val loading: Boolean = true,
     /** Allerte della Protezione Civile per la località, da oggi in poi; null se non ce ne sono. */
     val alerts: TodayAlerts? = null,
+    /** Lo storico climatico si sta scaricando (la scheda Climate mostra l'attesa invece del pulsante "riprova"). */
+    val climateDownloading: Boolean = false,
+    /** Fiumi vicini (solo in Piemonte); vuoto altrove. */
+    val rivers: List<RiverRowUi> = emptyList(),
 )
 
 private data class Loaded(val forecast: Forecast?, val climate: ClimateData?, val waiting: Boolean)
@@ -57,10 +64,12 @@ class TodayViewModel(
     private val locator: DeviceLocator,
     private val alertsRepo: AlertsRepository,
     private val climate: ClimateRepository,
+    private val rivers: RiversRepository,
 ) : ViewModel() {
 
     private val refreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<String?>(null)
+    private val climateBusy = MutableStateFlow(false)
 
     private val forecast = locations.selected
         .map { it?.id }
@@ -76,6 +85,20 @@ class TodayViewModel(
         AlertsText.lines(la, LocalDate.now(ZoneId.of("Europe/Rome"))).takeIf { it.isNotEmpty() }?.let { TodayAlerts(la.zoneName, it) }
     }.flowOn(Dispatchers.Default) // la prima volta legge le zone (~400 KB)
 
+    /** Stazioni vicine alla località; cambia con le coordinate ("La mia posizione" si sposta). */
+    private val nearStations = locations.selected
+        .map { it?.let { l -> Triple(l.id, l.latitude, l.longitude) } }
+        .distinctUntilChanged()
+        .map { key -> key?.let { (_, lat, lon) -> rivers.stationsFor(lat, lon) }.orEmpty() }
+
+    private val riverRows = nearStations.flatMapLatest { near ->
+        if (near.isEmpty()) flowOf(emptyList())
+        else rivers.observe(near.map { it.first.id }).map { readings ->
+            val now = System.currentTimeMillis()
+            near.map { (s, km) -> RiversPresenter.row(s, km, readings[s.id], now) }
+        }
+    }
+
     val state: StateFlow<TodayState> = combine(
         locations.locations, locations.selected, forecast, refreshing, error,
     ) { list, sel, (f, c, waiting), busy, err ->
@@ -88,7 +111,10 @@ class TodayViewModel(
             error = err,
             loading = waiting && f == null,
         )
-    }.combine(alerts) { s, a -> s.copy(alerts = a) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+    }.combine(alerts) { s, a -> s.copy(alerts = a) }
+        .combine(climateBusy) { s, busy -> s.copy(climateDownloading = busy) }
+        .combine(riverRows) { s, rows -> s.copy(rivers = rows) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
     init {
         viewModelScope.launch { locations.ensureDefault() }
@@ -98,9 +124,30 @@ class TodayViewModel(
                 val age = weather.cachedAt(loc.id)?.let { System.currentTimeMillis() - it }
                 if (age == null || age > STALE_AFTER_MS) refresh(loc)
                 // Storico climatico: la prima volta scarica l'archivio, poi solo i giorni recenti ogni tanto.
-                launch { climate.ensure(loc) }
+                launch { ensureClimate(loc) }
+                launch { refreshRivers(loc) }
             }
         }
+    }
+
+    /** Dalla scheda Climate quando lo storico manca: nuovo tentativo di download. */
+    fun retryClimate() {
+        val loc = state.value.selected ?: return
+        viewModelScope.launch { ensureClimate(loc) }
+    }
+
+    private suspend fun ensureClimate(loc: SavedLocation) {
+        climateBusy.value = true
+        try {
+            climate.ensure(loc)
+        } finally {
+            climateBusy.value = false
+        }
+    }
+
+    private suspend fun refreshRivers(loc: SavedLocation) {
+        val ids = rivers.stationsFor(loc.latitude, loc.longitude).map { it.first.id }
+        if (ids.isNotEmpty()) rivers.refresh(ids)
     }
 
     fun select(id: Long) = viewModelScope.launch { locations.select(id) }
@@ -122,7 +169,8 @@ class TodayViewModel(
                 loc
             }
             weather.refresh(target)
-            viewModelScope.launch { climate.ensure(target) }
+            viewModelScope.launch { ensureClimate(target) }
+            viewModelScope.launch { refreshRivers(target) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {

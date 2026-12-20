@@ -58,6 +58,7 @@ import com.rossweather.ui.common.clockTime
 import com.rossweather.ui.theme.AppIcons
 import com.rossweather.ui.theme.Yaru
 import com.rossweather.weather.ReliabilityLevel
+import com.rossweather.rivers.RiverLevel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +70,8 @@ fun TodayScreen(
     onOpenModels: () -> Unit,
     onOpenDay: (String) -> Unit,
     onOpenClimate: () -> Unit = {},
+    onRetryClimate: () -> Unit = {},
+    onOpenRivers: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
         TopBar(state, onSelect, onRefresh, onManageLocations)
@@ -79,7 +82,7 @@ fun TodayScreen(
         ) {
             val ui = state.ui
             when {
-                ui != null -> TodayContent(ui, state, onOpenModels, onOpenDay, onOpenClimate)
+                ui != null -> TodayContent(ui, state, onOpenModels, onOpenDay, onOpenClimate, onRetryClimate, onOpenRivers)
                 state.loading || state.refreshing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                     CircularProgressIndicator(color = Yaru.Accent)
                 }
@@ -146,7 +149,7 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
 }
 
 @Composable
-private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit, onOpenDay: (String) -> Unit, onOpenClimate: () -> Unit) {
+private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit, onOpenDay: (String) -> Unit, onOpenClimate: () -> Unit, onRetryClimate: () -> Unit, onOpenRivers: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -157,11 +160,19 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
         Hero(ui)
         UpdatedLine(state)
         state.alerts?.let { AlertCard(it) }
+        // Un fiume oltre una soglia sale in cima; altrimenti la scheda sta più in basso.
+        val riverAlarm = state.rivers.any { (it.status ?: RiverLevel.NORMAL) > RiverLevel.NORMAL }
+        if (riverAlarm) com.rossweather.ui.rivers.RiversCard(state.rivers, onOpenRivers)
         ReliabilityCard(ui.reliability, onOpenModels)
         RainCard(ui.rain)
         HoursCard(ui.hours)
         DaysCard(ui.days, onOpenDay)
-        ui.climateCard?.let { com.rossweather.ui.climate.ClimateLinkCard(it, onOpenClimate) }
+        when {
+            ui.climateCard != null -> com.rossweather.ui.climate.ClimateLinkCard(ui.climateCard, onOpenClimate)
+            state.climateDownloading -> com.rossweather.ui.climate.ClimateMissingCard(downloading = true, onRetry = onRetryClimate)
+            else -> com.rossweather.ui.climate.ClimateMissingCard(downloading = false, onRetry = onRetryClimate)
+        }
+        if (!riverAlarm && state.rivers.isNotEmpty()) com.rossweather.ui.rivers.RiversCard(state.rivers, onOpenRivers)
         DetailsCard(ui.details)
         ui.air?.let { com.rossweather.ui.air.AirCard(it) }
         Text(
@@ -169,6 +180,7 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
                 "Weather data: Open-Meteo (CC BY 4.0)",
                 "Air quality: CAMS / Copernicus".takeIf { ui.air != null },
                 "Climate: ERA5 / Copernicus".takeIf { ui.climateCard != null },
+                "Rivers: Arpa Piemonte".takeIf { state.rivers.isNotEmpty() },
             ).joinToString(" · "),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.rossweather.alerts.AlertZones
 import com.rossweather.alerts.AlertsRepository
+import com.rossweather.rivers.RiversRepository
 import com.rossweather.data.AndroidDeviceLocator
 import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
@@ -94,6 +95,15 @@ class AppContainer(context: Context) {
     val alerts = AlertsRepository(okHttp, json, settings, zonesLoader = {
         AlertZones.parse(context.assets.open("alert_zones.json").bufferedReader().use { it.readText() })
     })
+
+    /** Livelli dei fiumi di Arpa Piemonte, solo per le località in Piemonte. */
+    val rivers = RiversRepository(
+        okHttp,
+        json,
+        File(context.filesDir, "rivers"),
+        stationsLoader = { context.assets.open("river_stations.json").bufferedReader().use { it.readText() } },
+        zoneAt = { lat, lon -> alerts.zones.zoneAt(lat, lon)?.code },
+    )
 
     /** Aggiornamenti dall'app (GitHub Releases). */
     val updates = UpdateManager(context, okHttp, json, settings)

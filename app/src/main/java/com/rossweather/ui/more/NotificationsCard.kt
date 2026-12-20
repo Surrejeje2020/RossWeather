@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rossweather.alerts.AlertLevel
 import com.rossweather.data.local.NotificationSettings
+import com.rossweather.rivers.RiverLevel
 import com.rossweather.ui.theme.Yaru
 
 data class NotificationsUi(
@@ -37,6 +38,8 @@ data class NotificationsUi(
     val locationName: String?,
     /** false: la località è fuori dall'Italia, niente allerte; null: non ancora noto. */
     val alertsCovered: Boolean?,
+    /** true se ci sono stazioni idrometriche di Arpa Piemonte vicino alla località; null: non ancora noto. */
+    val riversCovered: Boolean? = null,
 )
 
 class NotificationActions(
@@ -93,6 +96,23 @@ fun NotificationsCard(ui: NotificationsUi, actions: NotificationActions) {
         Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LevelChip("Yellow and above", s.alertMinLevel == AlertLevel.YELLOW) { actions.onChange { it.copy(alertMinLevel = AlertLevel.YELLOW) } }
             LevelChip("Orange and above", s.alertMinLevel == AlertLevel.ORANGE) { actions.onChange { it.copy(alertMinLevel = AlertLevel.ORANGE) } }
+        }
+    }
+    HorizontalDivider(color = Yaru.Border)
+    val riversText = if (ui.riversCovered == false) {
+        "Arpa Piemonte river gauges, for places in Piedmont. There are none near $place."
+    } else {
+        "Arpa Piemonte river gauges near $place, checked every hour."
+    }
+    Toggle("River levels", riversText, s.rivers) { on ->
+        if (on && !ui.allowed) actions.onAllow()
+        actions.onChange { it.copy(rivers = on) }
+    }
+    if (s.rivers) {
+        Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LevelChip("Pre-alert", s.riverMinLevel == RiverLevel.PRE_ALERT) { actions.onChange { it.copy(riverMinLevel = RiverLevel.PRE_ALERT) } }
+            LevelChip("Warning", s.riverMinLevel == RiverLevel.WARNING) { actions.onChange { it.copy(riverMinLevel = RiverLevel.WARNING) } }
+            LevelChip("Danger", s.riverMinLevel == RiverLevel.DANGER) { actions.onChange { it.copy(riverMinLevel = RiverLevel.DANGER) } }
         }
     }
 }

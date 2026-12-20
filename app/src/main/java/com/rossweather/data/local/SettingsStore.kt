@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rossweather.alerts.AlertLevel
 import com.rossweather.alerts.BulletinStore
+import com.rossweather.rivers.RiverLevel
 import kotlinx.coroutines.flow.Flow
 import com.rossweather.weather.RainUnit
 import com.rossweather.weather.TemperatureUnit
@@ -38,6 +39,9 @@ data class NotificationSettings(
     val summaryMinutes: Int = 450,
     val alerts: Boolean = true,
     val alertMinLevel: AlertLevel = AlertLevel.YELLOW,
+    /** Livelli dei fiumi (solo in Piemonte). */
+    val rivers: Boolean = true,
+    val riverMinLevel: RiverLevel = RiverLevel.WARNING,
 )
 
 class SettingsStore(private val context: Context) : SelectionStore, BulletinStore {
@@ -75,6 +79,8 @@ class SettingsStore(private val context: Context) : SelectionStore, BulletinStor
     private val summaryMinutesKey = intPreferencesKey("notify_summary_minutes")
     private val alertsKey = booleanPreferencesKey("notify_alerts")
     private val alertMinKey = stringPreferencesKey("notify_alert_min")
+    private val riversKey = booleanPreferencesKey("notify_rivers")
+    private val riverMinKey = stringPreferencesKey("notify_river_min")
 
     val notifications: Flow<NotificationSettings> = context.dataStore.data.map(::readNotifications)
 
@@ -86,6 +92,8 @@ class SettingsStore(private val context: Context) : SelectionStore, BulletinStor
             it[summaryMinutesKey] = new.summaryMinutes
             it[alertsKey] = new.alerts
             it[alertMinKey] = new.alertMinLevel.name
+            it[riversKey] = new.rivers
+            it[riverMinKey] = new.riverMinLevel.name
         }
     }
 
@@ -97,6 +105,8 @@ class SettingsStore(private val context: Context) : SelectionStore, BulletinStor
             summaryMinutes = p[summaryMinutesKey] ?: d.summaryMinutes,
             alerts = p[alertsKey] ?: d.alerts,
             alertMinLevel = p[alertMinKey]?.let { v -> AlertLevel.entries.firstOrNull { it.name == v } } ?: d.alertMinLevel,
+            rivers = p[riversKey] ?: d.rivers,
+            riverMinLevel = p[riverMinKey]?.let { v -> RiverLevel.entries.firstOrNull { it.name == v } } ?: d.riverMinLevel,
         )
     }
 
@@ -114,6 +124,10 @@ class SettingsStore(private val context: Context) : SelectionStore, BulletinStor
 
     val alertsNotified: Flow<Set<String>> = context.dataStore.data.map { it[alertsNotifiedKey].orEmpty() }
     suspend fun setAlertsNotified(keys: Set<String>) { context.dataStore.edit { it[alertsNotifiedKey] = keys } }
+
+    private val riversNotifiedKey = stringSetPreferencesKey("rivers_notified")
+    val riversNotified: Flow<Set<String>> = context.dataStore.data.map { it[riversNotifiedKey].orEmpty() }
+    suspend fun setRiversNotified(keys: Set<String>) { context.dataStore.edit { it[riversNotifiedKey] = keys } }
 
     private val permissionAskedKey = booleanPreferencesKey("notify_permission_asked")
     val notificationPermissionAsked: Flow<Boolean> = context.dataStore.data.map { it[permissionAskedKey] ?: false }

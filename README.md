@@ -24,7 +24,8 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Dettaglio giorno: ore, pioggia, vento, alba e tramonto, affidabilità | fatto, da provare su telefono |
 | Effetti animati nei widget orologio (6 fotogrammi, disattivabili) | fatto, da provare su telefono |
 | Qualità dell'aria e pollini (Open-Meteo Air Quality, CAMS) in Oggi e nel dettaglio giorno | fatto, da provare su telefono |
-| Storico e clima: normali 1991–2020, record, mese in corso e confronto con gli anni passati (ERA5) | fatto, da provare su telefono |
+| Storico e clima: normali 1991–2020, record, mese in corso e confronto con gli anni passati (ERA5) | fatto, provato su telefono |
+| Livelli dei fiumi in Piemonte (Arpa Piemonte) con soglie e notifica al superamento | fatto, da provare su telefono |
 
 ## Struttura
 
@@ -39,6 +40,8 @@ app/src/main/java/com/rossweather/
   ui/day/         dettaglio giorno: presenter, ViewModel, Compose
   ui/air/         qualità dell'aria e pollini: presenter e schede
   ui/climate/     storico e clima: presenter, schermata Climate, schede
+  rivers/         livelli dei fiumi di Arpa Piemonte: modello, parser, repository
+  ui/rivers/      fiumi: presenter, scheda in Oggi, schermata River levels
   ui/more/        schermata Altro: unità, notifiche, widget, aggiornamenti
   weather/radar/  interfaccia RadarProvider, fallback, palette comune dei tile
   data/radar/     provider Radar-DPC e RainViewer, ricolorazione dei tile per MapLibre
@@ -83,7 +86,21 @@ Archivio giornaliero ERA5 (rianalisi di Copernicus) dal servizio Historical Weat
 - **Oggi**: riga sotto la temperatura ("2° above normal for 20 December", "Unusually warm…" oltre il 90° percentile) e scheda **Climate** con il riepilogo del mese, che apre la schermata dedicata.
 - **Schermata Climate**: grafico del mese con la fascia 10°–90° percentile, la normale tratteggiata, le massime osservate e quelle previste; riepilogo del mese fin qui (scarto dalla normale, pioggia rispetto alla media, posizione tra gli stessi giorni degli anni dal 1991); tabella con gli ultimi 10 anni.
 - **Dettaglio giorno**: normale del giorno, scarto della massima prevista, record (massima più alta e minima più bassa di quella data).
+- Se il download non riesce, in Oggi la scheda Climate resta visibile con "Tap to try again".
 - Logica in `Climate.kt` e `ClimatePresenter.kt`, con test sull'archivio reale di Torino (`torino_archive_1991_2025.json.gz`).
+
+## Livelli dei fiumi (Piemonte)
+
+Dati della rete idrometrica di Arpa Piemonte, gli stessi delle pagine "Dettaglio stazione" del sito (per esempio Torino Murazzi Po). Compaiono solo se la località è in Piemonte.
+
+- **Quando compaiono**: la località deve cadere in una zona di allerta piemontese (codici `Piem-…` delle zone già incluse per le allerte). Si mostrano le stazioni entro 15 km, al massimo 3, dalla più vicina; se non ce n'è nessuna, la più vicina entro 30 km.
+- **Stazioni**: elenco incluso nell'app (`assets/river_stations.json`, 115 idrometri), generato con `scripts/river_stations.py` da `rischi_naturali/data/tr/sensors.geojson`. Si rigenera a mano quando Arpa cambia la rete.
+- **Dati**: per ogni stazione `rischi_naturali/data/tr/idro/<id>.geojson` (circa 18 KB): livello orario degli ultimi 7 giorni in metri sopra lo zero idrometrico, orari in UTC, e le tre soglie ufficiali: presoglia (pre-alert), soglia di guardia (warning, piena ordinaria) e soglia di pericolo (danger, piena straordinaria). Alcune stazioni non hanno tutte le soglie; i valori marcati come mancanti (`MMM`) si scartano. Si riscarica al massimo ogni 20 minuti; l'ultima risposta resta in `files/rivers/`.
+- **Stato e tendenza**: lo stato viene dall'ultima misura confrontata con le soglie. Il segnale oscilla di circa ±10 cm da un'ora all'altra, quindi la tendenza confronta la media delle ultime 6 ore con quella delle 6 precedenti: sale o scende se la differenza supera 10 cm. Una stazione senza misure da più di 6 ore risulta ferma ("No data since…") e non fa scattare notifiche.
+- **Oggi**: scheda "River levels" con fiume, località e distanza, livello attuale con freccia della tendenza, andamento delle ultime 24 ore e stato colorato (verde, giallo, arancione, rosso). Se una stazione supera una soglia la scheda sale in cima, sotto le allerte.
+- **Schermata River levels**: per ogni stazione grafico dei 7 giorni con le linee delle soglie, distanza dalla soglia successiva, soglie.
+- **Notifiche**: in Altro → Notifications, interruttore "River levels" con soglia minima (pre-alert, warning, danger; predefinita warning). Ogni ora, con rete e solo se la località è in Piemonte, si controllano le stazioni vicine: una notifica per stazione, livello e giorno, e una nuova se il fiume sale alla soglia successiva.
+- Logica in `rivers/Rivers.kt` e `ui/rivers/RiversPresenter.kt`, con test su una risposta reale dei Murazzi (`arpa_torino_murazzi.json`).
 
 ## Modelli
 
@@ -217,6 +234,8 @@ Solo la versione firmata (`release`, pacchetto `com.rossweather`) si aggiorna da
 2. Scrivere le note in `note-di-rilascio/<versionName>.md` (finiscono nell'app e nella release).
 3. Fare push di un tag `v<versionName>`, per esempio `v0.4.0`, oppure creare la release dal sito di GitHub (Releases → Draft a new release) con un tag nuovo `v<versionName>` e come destinazione il branch che contiene il codice. Nel secondo caso l'Action aggiunge i file alla release appena pubblicata.
 
+   Attenzione: un tag nuovo creato dal sito punta all'ultimo commit del branch scelto, non a un commit a piacere. Per pubblicare una versione più vecchia dell'ultima serve un tag creato apposta su quel commit; altrimenti il controllo tra tag e versionName ferma la build (è successo con la 0.10.0, poi saltata: la 0.11.0 la comprende).
+
 La GitHub Action `.github/workflows/release.yml` esegue i test, lancia `scripts/release.sh` (APK firmato, verifica con apksigner, SHA-256, `latest.json`) e crea la release (o completa quella pubblicata dal sito) con APK, `.sha256` e `latest.json`. Lo script si ferma se il tag non corrisponde a versionName, se mancano le note, se l'APK non è firmato o se versionCode non supera quello già pubblicato.
 
 Una release creata dal sito avvia due corse dell'Action (evento della release e push del tag). Compila solo la prima: la seconda trova già `latest.json` nella release e si ferma. Due build danno APK con byte diversi, e fino alla 0.9.0 la seconda sostituiva i file già annunciati, così le app che avevano letto il primo `latest.json` rifiutavano il download per hash diverso. Dalla 0.9.1, inoltre, l'app rilegge `latest.json` subito prima di scaricare.
@@ -236,6 +255,7 @@ keyAlias=rossweather
 - Dati meteo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso non commerciale.
 - Qualità dell'aria e pollini: Open-Meteo con dati Copernicus Atmosphere Monitoring Service (CAMS).
 - Storico e clima: Open-Meteo con dati ERA5 del Copernicus Climate Change Service (C3S).
+- Livelli dei fiumi: Arpa Piemonte, rete idrometrica regionale (dati in tempo reale, non validati).
 - Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
 - Allerte: Dipartimento della Protezione Civile, Bollettino di criticità nazionale, CC BY 4.0.
 - Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.

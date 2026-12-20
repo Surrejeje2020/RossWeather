@@ -2,6 +2,8 @@ package com.rossweather.ui.nav
 
 import com.rossweather.ui.climate.ClimateScreen
 import com.rossweather.ui.climate.ClimateViewModel
+import com.rossweather.ui.rivers.RiversScreen
+import com.rossweather.ui.rivers.RiversViewModel
 import com.rossweather.ui.day.DayScreen
 import com.rossweather.ui.day.DayViewModel
 import com.rossweather.weather.Units
@@ -97,6 +99,7 @@ import com.rossweather.ui.today.TodayViewModel
 private const val LOCATIONS_ROUTE = "localita"
 private const val DAY_ROUTE = "giorno"
 private const val CLIMATE_ROUTE = "clima"
+private const val RIVERS_ROUTE = "fiumi"
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Today("oggi", "Today", AppIcons.NavToday),
@@ -135,7 +138,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.weight(1f).background(Yaru.Background)) {
             composable(Tab.Today.route) {
                 val vm: TodayViewModel = viewModel(
-                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts, container.climate) } },
+                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts, container.climate, container.rivers) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 TodayScreen(
@@ -146,6 +149,8 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                     onOpenModels = { goTo(Tab.Models) },
                     onOpenDay = { date -> nav.navigate("$DAY_ROUTE/$date") { launchSingleTop = true } },
                     onOpenClimate = { nav.navigate(CLIMATE_ROUTE) { launchSingleTop = true } },
+                    onRetryClimate = vm::retryClimate,
+                    onOpenRivers = { nav.navigate(RIVERS_ROUTE) { launchSingleTop = true } },
                 )
             }
             composable("$DAY_ROUTE/{date}") { backStack ->
@@ -170,6 +175,13 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 ClimateScreen(state, onBack = { nav.popBackStack() })
+            }
+            composable(RIVERS_ROUTE) {
+                val vm: RiversViewModel = viewModel(
+                    factory = viewModelFactory { initializer { RiversViewModel(container.locations, container.rivers) } },
+                )
+                val state by vm.state.collectAsStateWithLifecycle()
+                RiversScreen(state, onBack = { nav.popBackStack() }, onRefresh = vm::refresh)
             }
             composable(LOCATIONS_ROUTE) {
                 val vm: LocationsViewModel = viewModel(
@@ -220,7 +232,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         if (current == Tab.Today.route && update != null && !bannerDismissed) {
             UpdateBanner(update.versionName, onOpen = { goTo(Tab.More) }, onDismiss = { bannerDismissed = true })
         }
-        if (current != LOCATIONS_ROUTE && current != CLIMATE_ROUTE && current?.startsWith(DAY_ROUTE) != true) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
+        if (current != LOCATIONS_ROUTE && current != CLIMATE_ROUTE && current != RIVERS_ROUTE && current?.startsWith(DAY_ROUTE) != true) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
     }
 }
 
@@ -293,6 +305,9 @@ private fun MoreRoute(container: AppContainer) {
     val covered by produceState<Boolean?>(null, selected?.id) {
         value = selected?.let { loc -> withContext(Dispatchers.Default) { container.alerts.zones.zoneAt(loc.latitude, loc.longitude) != null } }
     }
+    val inPiedmont by produceState<Boolean?>(null, selected?.id) {
+        value = selected?.let { loc -> container.rivers.stationsFor(loc.latitude, loc.longitude).isNotEmpty() }
+    }
     var notifyAllowed by remember { mutableStateOf(UpdateWorker.canNotify(context)) }
     var askedOnce by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
@@ -317,7 +332,7 @@ private fun MoreRoute(container: AppContainer) {
             state = state,
             available = available,
             lastCheck = lastCheck,
-            notifications = NotificationsUi(notifySettings, notifyAllowed, selected?.name, covered),
+            notifications = NotificationsUi(notifySettings, notifyAllowed, selected?.name, covered, inPiedmont),
             units = units,
             clockAnimation = clockAnimation,
         ),

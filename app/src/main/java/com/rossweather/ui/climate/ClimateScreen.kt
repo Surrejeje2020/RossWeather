@@ -274,6 +274,28 @@ fun ClimateLinkCard(text: String, onOpen: () -> Unit) {
     }
 }
 
+/** Scheda in Oggi quando lo storico non c'è: attesa durante il download, altrimenti tocco per riprovare. */
+@Composable
+fun ClimateMissingCard(downloading: Boolean, onRetry: () -> Unit) {
+    val modifier = if (downloading) Modifier else Modifier.clip(CardShape).clickable(onClickLabel = "Download weather history", role = Role.Button, onClick = onRetry)
+    YaruCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Climate", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (downloading) "Downloading weather history since 1991…" else "Weather history not downloaded yet. Tap to try again.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (downloading) {
+                CircularProgressIndicator(color = Yaru.Accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            } else {
+                Icon(AppIcons.Refresh, null, tint = Yaru.AccentText, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
 /** Scheda del dettaglio giorno: normale, scarto e record. */
 @Composable
 fun ClimateDayCard(c: DayClimateUi) {

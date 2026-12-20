@@ -16,6 +16,7 @@ import com.rossweather.alerts.AlertsText
 import com.rossweather.alerts.Bulletin
 import com.rossweather.data.local.NotificationSettings
 import com.rossweather.ui.common.nowAt
+import com.rossweather.ui.rivers.RiversPresenter
 import com.rossweather.weather.WeatherCodes
 import com.rossweather.widget.weatherIcon
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,7 @@ object NotificationScheduler {
     private const val ALERTS_WORK = "controllo-allerte"
     private const val ALERTS_NOW_WORK = "controllo-allerte-subito"
     private const val SUMMARY_WORK = "riepilogo-mattutino"
+    private const val RIVERS_WORK = "controllo-fiumi"
 
     /** [firstRun]: all'avvio dell'app si tiene ciò che è già in coda; dopo un cambio si ripianifica. */
     fun apply(context: Context, s: NotificationSettings, firstRun: Boolean) {
@@ -51,6 +53,13 @@ object NotificationScheduler {
             wm.enqueueUniqueWork(ALERTS_NOW_WORK, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<AlertsWorker>().setConstraints(network).build())
         } else {
             wm.cancelUniqueWork(ALERTS_WORK)
+        }
+        if (s.rivers) {
+            val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            val request = PeriodicWorkRequestBuilder<RiversWorker>(1, TimeUnit.HOURS).setConstraints(network).build()
+            wm.enqueueUniquePeriodicWork(RIVERS_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        } else {
+            wm.cancelUniqueWork(RIVERS_WORK)
         }
         if (s.summary) {
             scheduleSummary(context, s.summaryMinutes, if (firstRun) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE)
@@ -160,6 +169,34 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             keep += keys
         }
         if (keep != old) c.settings.setAlertsNotified(keep)
+        return Result.success()
+    }
+}
+
+/**
+ * Ogni ora (con rete), solo se la località selezionata è in Piemonte: livelli delle stazioni vicine
+ * e una notifica quando una supera la soglia scelta (una per stazione, livello e giorno).
+ */
+class RiversWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val c = (applicationContext as RossWeatherApp).container
+        val s = c.settings.notifications.first()
+        if (!s.rivers) return Result.success()
+        val loc = c.locations.selected.first() ?: return Result.success()
+        val stations = c.rivers.stationsFor(loc.latitude, loc.longitude).map { it.first }
+        if (stations.isEmpty()) return Result.success()
+        val readings = c.rivers.refresh(stations.map { it.id })
+        val nowMillis = System.currentTimeMillis()
+        val today = java.time.LocalDate.now(ZoneId.of("Europe/Rome")).toString()
+        val old = c.settings.riversNotified.first()
+        val keep = old.filter { it.substringBefore('|') >= today }.toMutableSet()
+        for (n in RiversPresenter.notices(stations, readings, s.riverMinLevel, nowMillis)) {
+            if (n.key in keep) continue
+            val stationId = n.key.split('|')[1]
+            Notifications.post(applicationContext, Notifications.CHANNEL_RIVERS, Notifications.riverId(stationId), R.drawable.ic_stat_alert, n.title, n.text)
+            keep += n.key
+        }
+        if (keep != old) c.settings.setRiversNotified(keep)
         return Result.success()
     }
 }

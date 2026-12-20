@@ -15,10 +15,15 @@ object Notifications {
     const val CHANNEL_RAIN = "pioggia"
     const val CHANNEL_SUMMARY = "riepilogo"
     const val CHANNEL_ALERTS = "allerte"
+    const val CHANNEL_RIVERS = "fiumi"
 
     const val ID_RAIN = 2001
     const val ID_SUMMARY = 2002
     private const val ID_ALERTS_BASE = 2100
+    private const val ID_RIVERS_BASE = 2600
+
+    /** Una notifica per stazione: un livello più alto sostituisce quella precedente. */
+    fun riverId(stationId: String): Int = ID_RIVERS_BASE + (stationId.toLongOrNull()?.rem(300)?.toInt() ?: 0)
 
     /** Una notifica di allerta per giorno: un bollettino corretto la sostituisce invece di aggiungerne un'altra. */
     fun alertId(date: String): Int = ID_ALERTS_BASE + (date.replace("-", "").toIntOrNull()?.rem(400) ?: 0)
@@ -35,6 +40,9 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_ALERTS, "Official alerts", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = "Italian Civil Protection weather alerts for the selected place"
+                },
+                NotificationChannel(CHANNEL_RIVERS, "River levels", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Arpa Piemonte river gauges near the selected place reaching an alert threshold"
                 },
             ),
         )

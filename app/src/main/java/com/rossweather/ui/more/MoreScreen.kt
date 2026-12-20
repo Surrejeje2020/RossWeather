@@ -119,6 +119,8 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Climate history", "Open-Meteo.com, CC BY 4.0 licence, with ERA5 reanalysis from the Copernicus Climate Change Service (C3S).")
                 HorizontalDivider(color = Yaru.Border)
+                Attribution("River levels", "Arpa Piemonte, hydrometric network of Piedmont (provisional data).")
+                HorizontalDivider(color = Yaru.Border)
                 Attribution("Radar", "Radar-DPC – Italian Civil Protection Department, CC BY-SA 4.0 licence. Backup: RainViewer.")
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Alerts", "Italian Civil Protection Department, national criticality bulletin, CC BY 4.0 licence.")
