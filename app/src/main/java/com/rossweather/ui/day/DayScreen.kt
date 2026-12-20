@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rossweather.ui.climate.ClimateDayCard
 import com.rossweather.ui.common.CardShape
 import com.rossweather.ui.common.YaruCard
 import com.rossweather.ui.theme.AppIcons
@@ -107,8 +108,9 @@ private fun Content(ui: DayDetailUi, onCompareModels: (String) -> Unit) {
         HoursCard(ui)
         DetailsCard(ui.details)
         ui.air?.let { com.rossweather.ui.air.AirDayCard(it) }
+        ui.climate?.let { ClimateDayCard(it) }
         Text(
-            "Weather data: Open-Meteo (CC BY 4.0)",
+            if (ui.climate != null) "Weather data: Open-Meteo (CC BY 4.0) · Climate: ERA5 / Copernicus" else "Weather data: Open-Meteo (CC BY 4.0)",
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )

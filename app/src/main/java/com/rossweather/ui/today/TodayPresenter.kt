@@ -1,5 +1,7 @@
 package com.rossweather.ui.today
 
+import com.rossweather.ui.climate.ClimatePresenter
+import com.rossweather.weather.ClimateData
 import com.rossweather.ui.air.AirPresenter
 import com.rossweather.ui.air.AirUi
 import com.rossweather.ui.common.deg
@@ -31,6 +33,10 @@ data class TodayUi(
     val days: List<DayUi>,
     val details: List<DetailUi>,
     val air: AirUi? = null,
+    /** "2° above normal for 20 December"; null senza storico. */
+    val climateLine: String? = null,
+    /** Testo della scheda Climate ("December so far: …"); null senza storico. */
+    val climateCard: String? = null,
 )
 
 data class ReliabilityUi(val title: String, val subtitle: String, val dots: Int)
@@ -67,7 +73,7 @@ object TodayPresenter {
     /** Sotto questa soglia (mm in 15 minuti) la pioggia non si considera. */
     const val RAIN_THRESHOLD_MM_15 = 0.05
 
-    fun present(f: Forecast, now: LocalDateTime, nowMillis: Long = System.currentTimeMillis()): TodayUi {
+    fun present(f: Forecast, now: LocalDateTime, nowMillis: Long = System.currentTimeMillis(), climate: ClimateData? = null): TodayUi {
         val c = f.current
         val today = f.daily.firstOrNull { it.date == now.toLocalDate().toString() } ?: f.daily.firstOrNull()
         return TodayUi(
@@ -81,6 +87,8 @@ object TodayPresenter {
             days = days(f, now.toLocalDate()),
             details = details(f, today),
             air = AirPresenter.present(f.air, now, nowMillis),
+            climateLine = ClimatePresenter.todayLine(f, climate, now.toLocalDate()),
+            climateCard = climate?.let { ClimatePresenter.cardLine(it, now.toLocalDate()) },
         )
     }
 

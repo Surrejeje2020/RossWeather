@@ -17,7 +17,9 @@ import com.rossweather.data.radar.RainViewerProvider
 import com.rossweather.update.UpdateManager
 import com.rossweather.weather.radar.FallbackRadarProvider
 import com.rossweather.weather.radar.RadarProvider
+import com.rossweather.data.ClimateRepository
 import com.rossweather.data.remote.AirQualityApi
+import com.rossweather.data.remote.ArchiveApi
 import com.rossweather.data.remote.GeocodingApi
 import com.rossweather.data.remote.OpenMeteoApi
 import kotlinx.serialization.json.Json
@@ -60,12 +62,22 @@ class AppContainer(context: Context) {
         .build()
         .create(AirQualityApi::class.java)
 
+    private val archive: ArchiveApi = Retrofit.Builder()
+        .baseUrl(ArchiveApi.BASE_URL)
+        .client(okHttp.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()) // la prima risposta è lunga
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(ArchiveApi::class.java)
+
     private val db = Room.databaseBuilder(context, WeatherDatabase::class.java, "weather.db").build()
 
     val settings = SettingsStore(context)
     val locations = LocationRepository(db.locationDao(), db.forecastCacheDao(), settings, geocoding)
     val deviceLocator: DeviceLocator = AndroidDeviceLocator(context)
     val weather = WeatherRepository(openMeteo, db.forecastCacheDao(), json, airQuality)
+
+    /** Storico climatico (ERA5): normali, record, confronto del mese. */
+    val climate = ClimateRepository(archive, openMeteo, File(context.filesDir, "climate"), json)
 
     private val radarHttp = AndroidRadarHttp(okHttp)
 

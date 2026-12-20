@@ -68,6 +68,7 @@ fun TodayScreen(
     onManageLocations: () -> Unit,
     onOpenModels: () -> Unit,
     onOpenDay: (String) -> Unit,
+    onOpenClimate: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Yaru.Background)) {
         TopBar(state, onSelect, onRefresh, onManageLocations)
@@ -78,7 +79,7 @@ fun TodayScreen(
         ) {
             val ui = state.ui
             when {
-                ui != null -> TodayContent(ui, state, onOpenModels, onOpenDay)
+                ui != null -> TodayContent(ui, state, onOpenModels, onOpenDay, onOpenClimate)
                 state.loading || state.refreshing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                     CircularProgressIndicator(color = Yaru.Accent)
                 }
@@ -145,7 +146,7 @@ private fun TopBar(state: TodayState, onSelect: (Long) -> Unit, onRefresh: () ->
 }
 
 @Composable
-private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit, onOpenDay: (String) -> Unit) {
+private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Unit, onOpenDay: (String) -> Unit, onOpenClimate: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -160,10 +161,15 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
         RainCard(ui.rain)
         HoursCard(ui.hours)
         DaysCard(ui.days, onOpenDay)
+        ui.climateCard?.let { com.rossweather.ui.climate.ClimateLinkCard(it, onOpenClimate) }
         DetailsCard(ui.details)
         ui.air?.let { com.rossweather.ui.air.AirCard(it) }
         Text(
-            if (ui.air != null) "Weather data: Open-Meteo (CC BY 4.0) · Air quality: CAMS / Copernicus" else "Weather data: Open-Meteo (CC BY 4.0)",
+            listOfNotNull(
+                "Weather data: Open-Meteo (CC BY 4.0)",
+                "Air quality: CAMS / Copernicus".takeIf { ui.air != null },
+                "Climate: ERA5 / Copernicus".takeIf { ui.climateCard != null },
+            ).joinToString(" · "),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
@@ -215,6 +221,7 @@ private fun Hero(ui: TodayUi) {
             Text(ui.temperature, style = MaterialTheme.typography.displayLarge)
             Text(ui.condition, style = MaterialTheme.typography.titleLarge)
             Text(ui.feelsLine, style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary)
+            ui.climateLine?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary) }
         }
         Icon(AppIcons.weather(ui.conditionIcon), ui.condition, tint = Yaru.AccentText, modifier = Modifier.size(88.dp))
     }

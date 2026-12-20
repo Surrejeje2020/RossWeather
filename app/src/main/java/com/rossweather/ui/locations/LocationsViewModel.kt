@@ -6,6 +6,7 @@ import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
 import com.rossweather.weather.PlaceResult
 import com.rossweather.weather.SavedLocation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 sealed interface SearchState {
@@ -41,6 +43,8 @@ data class LocationsState(
 class LocationsViewModel(
     private val repo: LocationRepository,
     private val locator: DeviceLocator,
+    /** Per cancellare lo storico climatico di una località rimossa. */
+    private val forgetClimate: (Long) -> Unit = {},
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -92,7 +96,10 @@ class LocationsViewModel(
         done()
     }
 
-    fun remove(id: Long) = viewModelScope.launch { repo.remove(id) }
+    fun remove(id: Long) = viewModelScope.launch {
+        repo.remove(id)
+        withContext(Dispatchers.IO) { forgetClimate(id) }
+    }
 
     fun move(id: Long, delta: Int) = viewModelScope.launch { repo.move(id, delta) }
 

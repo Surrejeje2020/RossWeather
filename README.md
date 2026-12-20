@@ -24,6 +24,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Dettaglio giorno: ore, pioggia, vento, alba e tramonto, affidabilità | fatto, da provare su telefono |
 | Effetti animati nei widget orologio (6 fotogrammi, disattivabili) | fatto, da provare su telefono |
 | Qualità dell'aria e pollini (Open-Meteo Air Quality, CAMS) in Oggi e nel dettaglio giorno | fatto, da provare su telefono |
+| Storico e clima: normali 1991–2020, record, mese in corso e confronto con gli anni passati (ERA5) | fatto, da provare su telefono |
 
 ## Struttura
 
@@ -37,6 +38,7 @@ app/src/main/java/com/rossweather/
   ui/today/       schermata Oggi: presenter (logica pura, testata), ViewModel, Compose
   ui/day/         dettaglio giorno: presenter, ViewModel, Compose
   ui/air/         qualità dell'aria e pollini: presenter e schede
+  ui/climate/     storico e clima: presenter, schermata Climate, schede
   ui/more/        schermata Altro: unità, notifiche, widget, aggiornamenti
   weather/radar/  interfaccia RadarProvider, fallback, palette comune dei tile
   data/radar/     provider Radar-DPC e RainViewer, ricolorazione dei tile per MapLibre
@@ -68,6 +70,20 @@ Terza chiamata, in parallelo alle due delle previsioni, al servizio Air Quality 
 - **Pollini**: picco della giornata per tipo, solo quelli presenti, con le soglie del National Allergy Bureau (granuli/m³): alberi 1–14 basso, 15–89 moderato, da 90 alto; graminacee 1–4, 5–19, da 20; artemisia e ambrosia 1–9, 10–49, da 50. Sotto 1 granulo/m³ non si mostrano. Fuori dall'Europa la scheda dice che la previsione dei pollini non c'è.
 - **Dettaglio giorno**: indice peggiore della giornata, a che ora e per quale inquinante, e pollini; solo per i giorni coperti per almeno 12 ore.
 - Logica in `AirPresenter.kt`, con test su una risposta reale di Torino (`torino_air.json`).
+
+## Storico e clima
+
+Archivio giornaliero ERA5 (rianalisi di Copernicus) dal servizio Historical Weather di Open-Meteo (`archive-api.open-meteo.com`, modello `era5`): massima, minima e pioggia per ogni giorno dal 1991 alla fine dell'anno scorso.
+
+- **Perché dal 1991 e non dal 1940**: Open-Meteo conta le richieste a peso (circa una chiamata ogni 14 giorni di dati richiesti), con un limite di 10.000 al giorno per indirizzo IP. L'archivio completo dal 1940 costerebbe più di 2.000 chiamate per località; dal 1991 ne bastano un migliaio, una volta sola. Di conseguenza i record sono "dal 1991".
+- **Perché ERA5 e non ERA5-Land**: su Torino ERA5-Land risulta circa 2° più freddo e non dà la pioggia; ERA5 (celle di circa 25 km) torna con le medie note (20 dicembre 7,3° / 0,8°, 15 luglio 29,1° / 19,1°, circa 950 mm l'anno). In collina o in montagna può comunque scostarsi di un grado o due dalle stazioni.
+- **Normali**: per ogni giorno dell'anno, media di massime e minime 1991–2020 su una finestra di ±7 giorni (30 anni × 15 giorni), più il 10° e il 90° percentile della massima: fuori da quella fascia il giorno è "insolito". Il 29 febbraio usa il 28. Servono almeno 20 anni di dati.
+- **Giorni recenti**: l'archivio ERA5 arriva con qualche giorno di ritardo, quindi il mese in corso viene dalla chiamata delle previsioni con `past_days=31` (ripresa al massimo ogni 6 ore).
+- **Salvataggio**: un file JSON per località in `files/climate/` (circa 400 KB), scaricato solo dall'app in primo piano, mai dai widget o in background. A gennaio si aggiunge solo l'anno appena finito; se "La mia posizione" si sposta di oltre ~15 km si riscarica tutto. Rimuovendo una località si cancella il suo file. Senza rete resta quello che c'è.
+- **Oggi**: riga sotto la temperatura ("2° above normal for 20 December", "Unusually warm…" oltre il 90° percentile) e scheda **Climate** con il riepilogo del mese, che apre la schermata dedicata.
+- **Schermata Climate**: grafico del mese con la fascia 10°–90° percentile, la normale tratteggiata, le massime osservate e quelle previste; riepilogo del mese fin qui (scarto dalla normale, pioggia rispetto alla media, posizione tra gli stessi giorni degli anni dal 1991); tabella con gli ultimi 10 anni.
+- **Dettaglio giorno**: normale del giorno, scarto della massima prevista, record (massima più alta e minima più bassa di quella data).
+- Logica in `Climate.kt` e `ClimatePresenter.kt`, con test sull'archivio reale di Torino (`torino_archive_1991_2025.json.gz`).
 
 ## Modelli
 
@@ -219,6 +235,7 @@ keyAlias=rossweather
 
 - Dati meteo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso non commerciale.
 - Qualità dell'aria e pollini: Open-Meteo con dati Copernicus Atmosphere Monitoring Service (CAMS).
+- Storico e clima: Open-Meteo con dati ERA5 del Copernicus Climate Change Service (C3S).
 - Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
 - Allerte: Dipartimento della Protezione Civile, Bollettino di criticità nazionale, CC BY 4.0.
 - Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.

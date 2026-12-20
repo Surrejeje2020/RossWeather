@@ -117,6 +117,8 @@ fun MoreScreen(ui: MoreUi, actions: MoreActions) {
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Air quality and pollen", "Open-Meteo.com, CC BY 4.0 licence, with Copernicus Atmosphere Monitoring Service (CAMS) data.")
                 HorizontalDivider(color = Yaru.Border)
+                Attribution("Climate history", "Open-Meteo.com, CC BY 4.0 licence, with ERA5 reanalysis from the Copernicus Climate Change Service (C3S).")
+                HorizontalDivider(color = Yaru.Border)
                 Attribution("Radar", "Radar-DPC – Italian Civil Protection Department, CC BY-SA 4.0 licence. Backup: RainViewer.")
                 HorizontalDivider(color = Yaru.Border)
                 Attribution("Alerts", "Italian Civil Protection Department, national criticality bulletin, CC BY 4.0 licence.")

@@ -5,10 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.rossweather.alerts.AlertLevel
 import com.rossweather.alerts.AlertsRepository
 import com.rossweather.alerts.AlertsText
+import com.rossweather.data.ClimateRepository
 import com.rossweather.data.DeviceLocator
 import com.rossweather.data.LocationRepository
 import com.rossweather.data.WeatherRepository
 import com.rossweather.ui.common.nowAt
+import com.rossweather.weather.ClimateData
+import com.rossweather.weather.Forecast
 import com.rossweather.weather.SavedLocation
 import com.rossweather.weather.Units
 import kotlinx.coroutines.CancellationException
@@ -43,6 +46,8 @@ data class TodayState(
     val alerts: TodayAlerts? = null,
 )
 
+private data class Loaded(val forecast: Forecast?, val climate: ClimateData?, val waiting: Boolean)
+
 data class TodayAlerts(val zone: String, val lines: List<Pair<AlertLevel, String>>)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,6 +56,7 @@ class TodayViewModel(
     private val weather: WeatherRepository,
     private val locator: DeviceLocator,
     private val alertsRepo: AlertsRepository,
+    private val climate: ClimateRepository,
 ) : ViewModel() {
 
     private val refreshing = MutableStateFlow(false)
@@ -59,7 +65,10 @@ class TodayViewModel(
     private val forecast = locations.selected
         .map { it?.id }
         .distinctUntilChanged()
-        .flatMapLatest { id -> if (id == null) flowOf(null to true) else weather.observe(id).combine(Units.flow) { f, _ -> f to false } }
+        .flatMapLatest { id ->
+            if (id == null) flowOf(Loaded(null, null, true))
+            else combine(weather.observe(id), climate.observe(id), Units.flow) { f, c, _ -> Loaded(f, c, false) }
+        }
 
     private val alerts = combine(locations.selected, alertsRepo.bulletin) { sel, b ->
         if (sel == null || b == null) return@combine null
@@ -69,11 +78,11 @@ class TodayViewModel(
 
     val state: StateFlow<TodayState> = combine(
         locations.locations, locations.selected, forecast, refreshing, error,
-    ) { list, sel, (f, waiting), busy, err ->
+    ) { list, sel, (f, c, waiting), busy, err ->
         TodayState(
             locations = list,
             selected = sel,
-            ui = f?.let { TodayPresenter.present(it, nowAt(it.timezone, it.utcOffsetSeconds)) },
+            ui = f?.let { TodayPresenter.present(it, nowAt(it.timezone, it.utcOffsetSeconds), climate = c) },
             fetchedAtMillis = f?.fetchedAtMillis,
             refreshing = busy,
             error = err,
@@ -88,6 +97,8 @@ class TodayViewModel(
             locations.selected.filterNotNull().distinctUntilChanged { a, b -> a.id == b.id }.collect { loc ->
                 val age = weather.cachedAt(loc.id)?.let { System.currentTimeMillis() - it }
                 if (age == null || age > STALE_AFTER_MS) refresh(loc)
+                // Storico climatico: la prima volta scarica l'archivio, poi solo i giorni recenti ogni tanto.
+                launch { climate.ensure(loc) }
             }
         }
     }
@@ -111,6 +122,7 @@ class TodayViewModel(
                 loc
             }
             weather.refresh(target)
+            viewModelScope.launch { climate.ensure(target) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {

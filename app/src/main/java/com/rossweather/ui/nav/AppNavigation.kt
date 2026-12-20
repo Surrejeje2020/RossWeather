@@ -1,5 +1,7 @@
 package com.rossweather.ui.nav
 
+import com.rossweather.ui.climate.ClimateScreen
+import com.rossweather.ui.climate.ClimateViewModel
 import com.rossweather.ui.day.DayScreen
 import com.rossweather.ui.day.DayViewModel
 import com.rossweather.weather.Units
@@ -94,6 +96,7 @@ import com.rossweather.ui.today.TodayViewModel
 
 private const val LOCATIONS_ROUTE = "localita"
 private const val DAY_ROUTE = "giorno"
+private const val CLIMATE_ROUTE = "clima"
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Today("oggi", "Today", AppIcons.NavToday),
@@ -132,7 +135,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.weight(1f).background(Yaru.Background)) {
             composable(Tab.Today.route) {
                 val vm: TodayViewModel = viewModel(
-                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts) } },
+                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts, container.climate) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 TodayScreen(
@@ -142,12 +145,13 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                     onManageLocations = { nav.navigate(LOCATIONS_ROUTE) { launchSingleTop = true } },
                     onOpenModels = { goTo(Tab.Models) },
                     onOpenDay = { date -> nav.navigate("$DAY_ROUTE/$date") { launchSingleTop = true } },
+                    onOpenClimate = { nav.navigate(CLIMATE_ROUTE) { launchSingleTop = true } },
                 )
             }
             composable("$DAY_ROUTE/{date}") { backStack ->
                 val start = backStack.arguments?.getString("date").orEmpty()
                 val vm: DayViewModel = viewModel(
-                    factory = viewModelFactory { initializer { DayViewModel(container.locations, container.weather, start) } },
+                    factory = viewModelFactory { initializer { DayViewModel(container.locations, container.weather, container.climate, start) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 DayScreen(
@@ -160,9 +164,16 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
                     },
                 )
             }
+            composable(CLIMATE_ROUTE) {
+                val vm: ClimateViewModel = viewModel(
+                    factory = viewModelFactory { initializer { ClimateViewModel(container.locations, container.weather, container.climate) } },
+                )
+                val state by vm.state.collectAsStateWithLifecycle()
+                ClimateScreen(state, onBack = { nav.popBackStack() })
+            }
             composable(LOCATIONS_ROUTE) {
                 val vm: LocationsViewModel = viewModel(
-                    factory = viewModelFactory { initializer { LocationsViewModel(container.locations, container.deviceLocator) } },
+                    factory = viewModelFactory { initializer { LocationsViewModel(container.locations, container.deviceLocator, container.climate::forget) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 val back: () -> Unit = { nav.popBackStack() }
@@ -209,7 +220,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         if (current == Tab.Today.route && update != null && !bannerDismissed) {
             UpdateBanner(update.versionName, onOpen = { goTo(Tab.More) }, onDismiss = { bannerDismissed = true })
         }
-        if (current != LOCATIONS_ROUTE && current?.startsWith(DAY_ROUTE) != true) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
+        if (current != LOCATIONS_ROUTE && current != CLIMATE_ROUTE && current?.startsWith(DAY_ROUTE) != true) BottomBar(current, badge = if (available != null) Tab.More else null, onSelect = ::goTo)
     }
 }
 

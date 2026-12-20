@@ -40,6 +40,17 @@ interface OpenMeteoApi {
         @Query("wind_speed_unit") windSpeedUnit: String = "kmh",
     ): JsonObject
 
+    /** Giorni passati (mese in corso) per il confronto con lo storico: chiamata leggera, al massimo ogni 6 ore. */
+    @GET("v1/forecast")
+    suspend fun recentDays(
+        @Query("latitude") latitude: Double,
+        @Query("longitude") longitude: Double,
+        @Query("daily") daily: String = "temperature_2m_max,temperature_2m_min,precipitation_sum",
+        @Query("past_days") pastDays: Int = 31,
+        @Query("forecast_days") forecastDays: Int = 1,
+        @Query("timezone") timezone: String = "auto",
+    ): JsonObject
+
     companion object {
         const val BASE_URL = "https://api.open-meteo.com/"
 
