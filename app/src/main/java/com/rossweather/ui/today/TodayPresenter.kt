@@ -1,5 +1,7 @@
 package com.rossweather.ui.today
 
+import com.rossweather.ui.air.AirPresenter
+import com.rossweather.ui.air.AirUi
 import com.rossweather.ui.common.deg
 import com.rossweather.ui.common.degDelta
 import com.rossweather.ui.common.rainText
@@ -28,6 +30,7 @@ data class TodayUi(
     val hours: List<HourUi>,
     val days: List<DayUi>,
     val details: List<DetailUi>,
+    val air: AirUi? = null,
 )
 
 data class ReliabilityUi(val title: String, val subtitle: String, val dots: Int)
@@ -64,7 +67,7 @@ object TodayPresenter {
     /** Sotto questa soglia (mm in 15 minuti) la pioggia non si considera. */
     const val RAIN_THRESHOLD_MM_15 = 0.05
 
-    fun present(f: Forecast, now: LocalDateTime): TodayUi {
+    fun present(f: Forecast, now: LocalDateTime, nowMillis: Long = System.currentTimeMillis()): TodayUi {
         val c = f.current
         val today = f.daily.firstOrNull { it.date == now.toLocalDate().toString() } ?: f.daily.firstOrNull()
         return TodayUi(
@@ -77,6 +80,7 @@ object TodayPresenter {
             hours = hours(f, now),
             days = days(f, now.toLocalDate()),
             details = details(f, today),
+            air = AirPresenter.present(f.air, now, nowMillis),
         )
     }
 

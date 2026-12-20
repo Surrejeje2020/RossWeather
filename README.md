@@ -23,6 +23,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Unità di misura (°C/°F, km/h, m/s, mph, nodi, mm/pollici) | fatto, da provare su telefono |
 | Dettaglio giorno: ore, pioggia, vento, alba e tramonto, affidabilità | fatto, da provare su telefono |
 | Effetti animati nei widget orologio (6 fotogrammi, disattivabili) | fatto, da provare su telefono |
+| Qualità dell'aria e pollini (Open-Meteo Air Quality, CAMS) in Oggi e nel dettaglio giorno | fatto, da provare su telefono |
 
 ## Struttura
 
@@ -35,6 +36,7 @@ app/src/main/java/com/rossweather/
   ui/theme/       token Yaru (dal mockup), font Ubuntu Sans, icone lineari
   ui/today/       schermata Oggi: presenter (logica pura, testata), ViewModel, Compose
   ui/day/         dettaglio giorno: presenter, ViewModel, Compose
+  ui/air/         qualità dell'aria e pollini: presenter e schede
   ui/more/        schermata Altro: unità, notifiche, widget, aggiornamenti
   weather/radar/  interfaccia RadarProvider, fallback, palette comune dei tile
   data/radar/     provider Radar-DPC e RainViewer, ricolorazione dei tile per MapLibre
@@ -56,6 +58,16 @@ I nomi dei modelli sono in `WeatherModel` (verificati sull'API il 18/12/2026). M
 **Affidabilità del giorno**: media tra l'intervallo delle massime e quello delle minime dei modelli. Alta fino a 2,5 °C (con almeno 3 modelli), media fino a 4,5 °C, poi bassa. Soglie empiriche, in `Reliability.kt`.
 
 La cache è il JSON del modello dati unico in Room: la schermata parte subito dagli ultimi dati e si aggiorna in background se hanno più di 15 minuti. Senza rete mostra i dati salvati con l'orario.
+
+## Qualità dell'aria e pollini
+
+Terza chiamata, in parallelo alle due delle previsioni, al servizio Air Quality di Open-Meteo (`air-quality-api.open-meteo.com`, dati CAMS di Copernicus): indice europeo (EAQI) con i sotto-indici, PM2.5, PM10, NO₂, ozono e sei pollini (graminacee, betulla, ontano, olivo, artemisia, ambrosia), ora per ora per circa 4–5 giorni (i pollini circa 3, solo in Europa).
+
+- Si riscarica al massimo una volta l'ora (i dati sono orari) e finisce nella stessa cache delle previsioni. Se il servizio non risponde, le previsioni si aggiornano lo stesso e resta l'ultimo dato sull'aria; oltre 6 ore la scheda sparisce invece di mostrare un valore vecchio.
+- **Oggi**: indice dell'ora in corso con livello e colore della scala europea (0–20 good, 20–40 fair, 40–60 moderate, 60–80 poor, 80–100 very poor, oltre extremely poor), inquinante principale (il sotto-indice più alto), da che ora peggiora nel resto della giornata, striscia delle prossime 24 ore, valori attuali in µg/m³.
+- **Pollini**: picco della giornata per tipo, solo quelli presenti, con le soglie del National Allergy Bureau (granuli/m³): alberi 1–14 basso, 15–89 moderato, da 90 alto; graminacee 1–4, 5–19, da 20; artemisia e ambrosia 1–9, 10–49, da 50. Sotto 1 granulo/m³ non si mostrano. Fuori dall'Europa la scheda dice che la previsione dei pollini non c'è.
+- **Dettaglio giorno**: indice peggiore della giornata, a che ora e per quale inquinante, e pollini; solo per i giorni coperti per almeno 12 ore.
+- Logica in `AirPresenter.kt`, con test su una risposta reale di Torino (`torino_air.json`).
 
 ## Modelli
 
@@ -206,6 +218,7 @@ keyAlias=rossweather
 ## Licenze e attribuzioni
 
 - Dati meteo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso non commerciale.
+- Qualità dell'aria e pollini: Open-Meteo con dati Copernicus Atmosphere Monitoring Service (CAMS).
 - Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
 - Allerte: Dipartimento della Protezione Civile, Bollettino di criticità nazionale, CC BY 4.0.
 - Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.

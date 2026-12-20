@@ -106,6 +106,7 @@ private fun Content(ui: DayDetailUi, onCompareModels: (String) -> Unit) {
         ReliabilityCard(ui.reliability) { onCompareModels(ui.date) }
         HoursCard(ui)
         DetailsCard(ui.details)
+        ui.air?.let { com.rossweather.ui.air.AirDayCard(it) }
         Text(
             "Weather data: Open-Meteo (CC BY 4.0)",
             style = MaterialTheme.typography.labelMedium,

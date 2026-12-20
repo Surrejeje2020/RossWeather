@@ -161,8 +161,9 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
         HoursCard(ui.hours)
         DaysCard(ui.days, onOpenDay)
         DetailsCard(ui.details)
+        ui.air?.let { com.rossweather.ui.air.AirCard(it) }
         Text(
-            "Weather data: Open-Meteo (CC BY 4.0)",
+            if (ui.air != null) "Weather data: Open-Meteo (CC BY 4.0) · Air quality: CAMS / Copernicus" else "Weather data: Open-Meteo (CC BY 4.0)",
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )

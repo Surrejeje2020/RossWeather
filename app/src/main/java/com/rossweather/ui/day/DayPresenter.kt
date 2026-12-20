@@ -1,5 +1,7 @@
 package com.rossweather.ui.day
 
+import com.rossweather.ui.air.AirDayUi
+import com.rossweather.ui.air.AirPresenter
 import com.rossweather.ui.common.AppLocale
 import com.rossweather.ui.common.deg
 import com.rossweather.ui.common.degDelta
@@ -38,6 +40,7 @@ data class DayDetailUi(
     val details: List<Pair<String, String>>,
     val previous: String?,
     val next: String?,
+    val air: AirDayUi? = null,
 )
 
 data class DayReliabilityUi(val level: ReliabilityLevel, val title: String, val text: String, val dots: Int)
@@ -63,7 +66,7 @@ object DayPresenter {
     fun days(f: Forecast, today: LocalDate): List<String> =
         f.daily.map { it.date }.filter { runCatching { !LocalDate.parse(it).isBefore(today) }.getOrDefault(false) }
 
-    fun present(f: Forecast, date: String, now: LocalDateTime): DayDetailUi? {
+    fun present(f: Forecast, date: String, now: LocalDateTime, nowMillis: Long = System.currentTimeMillis()): DayDetailUi? {
         val day = f.daily.firstOrNull { it.date == date } ?: return null
         val d = LocalDate.parse(date)
         val today = now.toLocalDate()
@@ -121,6 +124,7 @@ object DayPresenter {
             details = details,
             previous = days.getOrNull(index - 1),
             next = if (index >= 0) days.getOrNull(index + 1) else null,
+            air = AirPresenter.day(f.air, date, nowMillis),
         )
     }
 

@@ -27,6 +27,8 @@ data class Forecast(
     val models: List<ModelForecast>,
     /** Quando è stato scaricato il confronto tra modelli (i lavori in background a volte non lo riscaricano). */
     val modelsFetchedAtMillis: Long? = null,
+    /** Qualità dell'aria e pollini; null se non ancora scaricati (o se il servizio non ha risposto). */
+    val air: AirQuality? = null,
 )
 
 @Serializable

@@ -2,6 +2,8 @@ package com.rossweather.data
 
 import com.rossweather.data.local.ForecastCacheDao
 import com.rossweather.data.local.ForecastCacheEntity
+import com.rossweather.data.remote.AirQualityApi
+import com.rossweather.data.remote.AirQualityParser
 import com.rossweather.data.remote.OpenMeteoApi
 import com.rossweather.data.remote.OpenMeteoParser
 import com.rossweather.weather.Forecast
@@ -22,6 +24,7 @@ class WeatherRepository(
     private val api: OpenMeteoApi,
     private val cacheDao: ForecastCacheDao,
     private val json: Json,
+    private val airApi: AirQualityApi? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     val models: List<WeatherModel> = WeatherModel.entries
@@ -63,9 +66,16 @@ class WeatherRepository(
                 )
             }.getOrNull()
         }
-        val now = clock()
-        val forecast = OpenMeteoParser.parse(main.await(), multi.await(), models, now)
         val previous = cacheDao.get(location.id)?.let { decode(it.json) }
+        // Aria: si aggiorna ogni ora (i dati CAMS sono orari); se il servizio non risponde resta quella in cache.
+        val air = async {
+            val old = previous?.air
+            if (airApi == null || (old != null && clock() - old.fetchedAtMillis < AIR_MAX_AGE_MS)) return@async old
+            runCatching { AirQualityParser.parse(airApi.airQuality(location.latitude, location.longitude), clock()) }
+                .getOrNull()?.takeIf { it.hourly.isNotEmpty() } ?: old
+        }
+        val now = clock()
+        val forecast = OpenMeteoParser.parse(main.await(), multi.await(), models, now).copy(air = air.await())
         // Se la chiamata multi-modello è fallita, si tengono i modelli della cache precedente.
         val merged = when {
             forecast.models.isNotEmpty() -> forecast.copy(modelsFetchedAtMillis = now)
@@ -95,6 +105,7 @@ class WeatherRepository(
 
     companion object {
         private const val MODELS_MAX_AGE_MS = 6 * 60 * 60 * 1000L
+        private const val AIR_MAX_AGE_MS = 55 * 60 * 1000L
     }
 
     private fun decode(text: String): Forecast? =

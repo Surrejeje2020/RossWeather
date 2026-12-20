@@ -17,6 +17,7 @@ import com.rossweather.data.radar.RainViewerProvider
 import com.rossweather.update.UpdateManager
 import com.rossweather.weather.radar.FallbackRadarProvider
 import com.rossweather.weather.radar.RadarProvider
+import com.rossweather.data.remote.AirQualityApi
 import com.rossweather.data.remote.GeocodingApi
 import com.rossweather.data.remote.OpenMeteoApi
 import kotlinx.serialization.json.Json
@@ -52,12 +53,19 @@ class AppContainer(context: Context) {
         .build()
         .create(GeocodingApi::class.java)
 
+    private val airQuality: AirQualityApi = Retrofit.Builder()
+        .baseUrl(AirQualityApi.BASE_URL)
+        .client(okHttp)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(AirQualityApi::class.java)
+
     private val db = Room.databaseBuilder(context, WeatherDatabase::class.java, "weather.db").build()
 
     val settings = SettingsStore(context)
     val locations = LocationRepository(db.locationDao(), db.forecastCacheDao(), settings, geocoding)
     val deviceLocator: DeviceLocator = AndroidDeviceLocator(context)
-    val weather = WeatherRepository(openMeteo, db.forecastCacheDao(), json)
+    val weather = WeatherRepository(openMeteo, db.forecastCacheDao(), json, airQuality)
 
     private val radarHttp = AndroidRadarHttp(okHttp)
 
