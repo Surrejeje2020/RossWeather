@@ -26,6 +26,7 @@ Requisiti completi in [`docs/BRIEF.md`](docs/BRIEF.md), riferimento grafico in [
 | Qualità dell'aria e pollini (Open-Meteo Air Quality, CAMS) in Oggi e nel dettaglio giorno | fatto, da provare su telefono |
 | Storico e clima: normali 1991–2020, record, mese in corso e confronto con gli anni passati (ERA5) | fatto, provato su telefono |
 | Livelli dei fiumi in Piemonte (Arpa Piemonte) con soglie e notifica al superamento | fatto, da provare su telefono |
+| Misure vere della stazione Arpa più vicina in Oggi (Piemonte): temperatura, pioggia, vento, umidità | fatto, da provare su telefono |
 
 ## Struttura
 
@@ -41,6 +42,8 @@ app/src/main/java/com/rossweather/
   ui/air/         qualità dell'aria e pollini: presenter e schede
   ui/climate/     storico e clima: presenter, schermata Climate, schede
   rivers/         livelli dei fiumi di Arpa Piemonte: modello, parser, repository
+  observations/   misure delle stazioni meteo di Arpa Piemonte: scelta stazione, parser, repository
+  ui/observations/ riga e scheda delle misure in Oggi
   ui/rivers/      fiumi: presenter, scheda in Oggi, schermata River levels
   ui/more/        schermata Altro: unità, notifiche, widget, aggiornamenti
   weather/radar/  interfaccia RadarProvider, fallback, palette comune dei tile
@@ -89,12 +92,23 @@ Archivio giornaliero ERA5 (rianalisi di Copernicus) dal servizio Historical Weat
 - Se il download non riesce, in Oggi la scheda Climate resta visibile con "Tap to try again".
 - Logica in `Climate.kt` e `ClimatePresenter.kt`, con test sull'archivio reale di Torino (`torino_archive_1991_2025.json.gz`).
 
+## Misure delle stazioni (Piemonte)
+
+Accanto alla previsione, in Oggi, i valori misurati dalla rete meteo di Arpa Piemonte. Come i fiumi, solo per le località in Piemonte (zone di allerta `Piem-…`).
+
+- **Stazioni**: elenco incluso nell'app (`assets/weather_stations.json`, 301 stazioni con nome, quota e sensori), generato con `scripts/arpa_stations.py` insieme a quello degli idrometri.
+- **Scelta**: per ogni grandezza la stazione più vicina entro 12 km che abbia quel sensore e una quota entro 250 m da quella della località (la quota arriva da Open-Meteo, campo `elevation`): in Piemonte la stazione più vicina può stare 1000 m più in alto. L'umidità viene dalla stessa stazione della temperatura quando c'è. Per il centro di Torino: temperatura, umidità e pioggia da Giardini Reali, vento da Via della Consolata (Giardini Reali non ha l'anemometro); la scheda dice da dove arrivano pioggia e vento quando la stazione è diversa.
+- **Dati**: `rischi_naturali/data/tr/<grandezza>/<id>.geojson`, serie orarie degli ultimi 7 giorni, orari UTC. Grandezze: `terma` (temperatura), `igro` (umidità), `pluv_hh` (pioggia oraria in mm: il file `pluv` è solo il campione di 10 minuti e sommato darebbe meno pioggia), `velv` o, dove manca, `vels` (vento medio, m/s), `velr` (raffica), `dirv` (direzione). Si scaricano in parallelo al massimo ogni 20 minuti, solo dall'app in primo piano; l'ultima risposta resta in `files/observations/`.
+- **Oggi**: sotto la temperatura prevista la riga "Measured now: 7.6° at Torino Giardini Reali"; sotto, la scheda con temperatura, minima e massima misurate da mezzanotte, umidità, pioggia dell'ultima ora, di oggi e delle ultime 24 ore, vento con direzione e raffica. Temperatura con un decimale (qui la precisione è vera); unità secondo le impostazioni.
+- Una misura più vecchia di 3 ore non si mostra; se non resta nulla di recente la scheda sparisce. La pioggia sommata richiede almeno l'80% delle ore.
+- Logica in `observations/Observations.kt` e `ui/observations/ObservationsPresenter.kt`, con test su risposte reali di Giardini Reali e Via della Consolata (`arpa_obs/`).
+
 ## Livelli dei fiumi (Piemonte)
 
 Dati della rete idrometrica di Arpa Piemonte, gli stessi delle pagine "Dettaglio stazione" del sito (per esempio Torino Murazzi Po). Compaiono solo se la località è in Piemonte.
 
 - **Quando compaiono**: la località deve cadere in una zona di allerta piemontese (codici `Piem-…` delle zone già incluse per le allerte). Si mostrano le stazioni entro 15 km, al massimo 3, dalla più vicina; se non ce n'è nessuna, la più vicina entro 30 km.
-- **Stazioni**: elenco incluso nell'app (`assets/river_stations.json`, 115 idrometri), generato con `scripts/river_stations.py` da `rischi_naturali/data/tr/sensors.geojson`. Si rigenera a mano quando Arpa cambia la rete.
+- **Stazioni**: elenco incluso nell'app (`assets/river_stations.json`, 115 idrometri), generato con `scripts/arpa_stations.py` da `rischi_naturali/data/tr/sensors.geojson`. Si rigenera a mano quando Arpa cambia la rete.
 - **Dati**: per ogni stazione `rischi_naturali/data/tr/idro/<id>.geojson` (circa 18 KB): livello orario degli ultimi 7 giorni in metri sopra lo zero idrometrico, orari in UTC, e le tre soglie ufficiali: presoglia (pre-alert), soglia di guardia (warning, piena ordinaria) e soglia di pericolo (danger, piena straordinaria). Alcune stazioni non hanno tutte le soglie; i valori marcati come mancanti (`MMM`) si scartano. Si riscarica al massimo ogni 20 minuti; l'ultima risposta resta in `files/rivers/`.
 - **Stato e tendenza**: lo stato viene dall'ultima misura confrontata con le soglie. Il segnale oscilla di circa ±10 cm da un'ora all'altra, quindi la tendenza confronta la media delle ultime 6 ore con quella delle 6 precedenti: sale o scende se la differenza supera 10 cm. Una stazione senza misure da più di 6 ore risulta ferma ("No data since…") e non fa scattare notifiche.
 - **Oggi**: scheda "River levels" con fiume, località e distanza, livello attuale con freccia della tendenza, andamento delle ultime 24 ore e stato colorato (verde, giallo, arancione, rosso). Se una stazione supera una soglia la scheda sale in cima, sotto le allerte.
@@ -255,7 +269,7 @@ keyAlias=rossweather
 - Dati meteo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso non commerciale.
 - Qualità dell'aria e pollini: Open-Meteo con dati Copernicus Atmosphere Monitoring Service (CAMS).
 - Storico e clima: Open-Meteo con dati ERA5 del Copernicus Climate Change Service (C3S).
-- Livelli dei fiumi: Arpa Piemonte, rete idrometrica regionale (dati in tempo reale, non validati).
+- Misure delle stazioni e livelli dei fiumi: Arpa Piemonte, rete meteo-idrografica regionale (dati in tempo reale, non validati).
 - Radar: Radar-DPC – Dipartimento della Protezione Civile, CC BY-SA; RainViewer per uso personale.
 - Allerte: Dipartimento della Protezione Civile, Bollettino di criticità nazionale, CC BY 4.0.
 - Mappa: OpenFreeMap, © OpenMapTiles, dati © OpenStreetMap contributors.

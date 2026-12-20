@@ -29,6 +29,8 @@ data class Forecast(
     val modelsFetchedAtMillis: Long? = null,
     /** Qualità dell'aria e pollini; null se non ancora scaricati (o se il servizio non ha risposto). */
     val air: AirQuality? = null,
+    /** Quota del punto di previsione in metri (dato di Open-Meteo). */
+    val elevation: Double? = null,
 )
 
 @Serializable

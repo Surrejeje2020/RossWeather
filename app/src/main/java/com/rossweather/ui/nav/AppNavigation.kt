@@ -138,7 +138,7 @@ fun AppNavigation(container: AppContainer, openRequest: MutableStateFlow<String?
         NavHost(nav, startDestination = Tab.Today.route, modifier = Modifier.weight(1f).background(Yaru.Background)) {
             composable(Tab.Today.route) {
                 val vm: TodayViewModel = viewModel(
-                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts, container.climate, container.rivers) } },
+                    factory = viewModelFactory { initializer { TodayViewModel(container.locations, container.weather, container.deviceLocator, container.alerts, container.climate, container.rivers, container.observations) } },
                 )
                 val state by vm.state.collectAsStateWithLifecycle()
                 TodayScreen(

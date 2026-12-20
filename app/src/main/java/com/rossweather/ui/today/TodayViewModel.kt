@@ -7,7 +7,10 @@ import com.rossweather.alerts.AlertsRepository
 import com.rossweather.alerts.AlertsText
 import com.rossweather.data.ClimateRepository
 import com.rossweather.data.DeviceLocator
+import com.rossweather.observations.ObservationsRepository
 import com.rossweather.rivers.RiversRepository
+import com.rossweather.ui.observations.ObservationsPresenter
+import com.rossweather.ui.observations.ObservationsUi
 import com.rossweather.ui.rivers.RiverRowUi
 import com.rossweather.ui.rivers.RiversPresenter
 import com.rossweather.data.LocationRepository
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -51,6 +55,8 @@ data class TodayState(
     val climateDownloading: Boolean = false,
     /** Fiumi vicini (solo in Piemonte); vuoto altrove. */
     val rivers: List<RiverRowUi> = emptyList(),
+    /** Misure della stazione Arpa più vicina (solo in Piemonte). */
+    val observed: ObservationsUi? = null,
 )
 
 private data class Loaded(val forecast: Forecast?, val climate: ClimateData?, val waiting: Boolean)
@@ -65,6 +71,7 @@ class TodayViewModel(
     private val alertsRepo: AlertsRepository,
     private val climate: ClimateRepository,
     private val rivers: RiversRepository,
+    private val observations: ObservationsRepository,
 ) : ViewModel() {
 
     private val refreshing = MutableStateFlow(false)
@@ -99,6 +106,21 @@ class TodayViewModel(
         }
     }
 
+    /** Stazioni meteo per la località: servono anche la quota (dalle previsioni) per non scegliere una stazione di montagna. */
+    private val obsPick = locations.selected
+        .flatMapLatest { loc ->
+            if (loc == null) flowOf(null)
+            else weather.observe(loc.id).map { f -> Triple(loc.latitude, loc.longitude, f?.elevation) }
+        }
+        .distinctUntilChanged()
+        .map { key -> key?.let { (lat, lon, elev) -> observations.pickFor(lat, lon, elev) } }
+        .distinctUntilChanged()
+
+    private val observed = obsPick.flatMapLatest { pick ->
+        if (pick == null) flowOf(null)
+        else combine(observations.observe(pick.keys), Units.flow) { series, _ -> ObservationsPresenter.present(pick, series, System.currentTimeMillis()) }
+    }
+
     val state: StateFlow<TodayState> = combine(
         locations.locations, locations.selected, forecast, refreshing, error,
     ) { list, sel, (f, c, waiting), busy, err ->
@@ -114,6 +136,7 @@ class TodayViewModel(
     }.combine(alerts) { s, a -> s.copy(alerts = a) }
         .combine(climateBusy) { s, busy -> s.copy(climateDownloading = busy) }
         .combine(riverRows) { s, rows -> s.copy(rivers = rows) }
+        .combine(observed) { s, o -> s.copy(observed = o) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
     init {
@@ -126,6 +149,7 @@ class TodayViewModel(
                 // Storico climatico: la prima volta scarica l'archivio, poi solo i giorni recenti ogni tanto.
                 launch { ensureClimate(loc) }
                 launch { refreshRivers(loc) }
+                launch { refreshObservations(loc) }
             }
         }
     }
@@ -150,6 +174,11 @@ class TodayViewModel(
         if (ids.isNotEmpty()) rivers.refresh(ids)
     }
 
+    private suspend fun refreshObservations(loc: SavedLocation) {
+        val elevation = weather.observe(loc.id).first()?.elevation
+        observations.pickFor(loc.latitude, loc.longitude, elevation)?.let { observations.refresh(it.keys) }
+    }
+
     fun select(id: Long) = viewModelScope.launch { locations.select(id) }
 
     fun refresh() {
@@ -171,6 +200,7 @@ class TodayViewModel(
             weather.refresh(target)
             viewModelScope.launch { ensureClimate(target) }
             viewModelScope.launch { refreshRivers(target) }
+            viewModelScope.launch { refreshObservations(target) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {

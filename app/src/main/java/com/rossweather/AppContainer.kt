@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.rossweather.alerts.AlertZones
 import com.rossweather.alerts.AlertsRepository
+import com.rossweather.observations.ObservationsRepository
 import com.rossweather.rivers.RiversRepository
 import com.rossweather.data.AndroidDeviceLocator
 import com.rossweather.data.DeviceLocator
@@ -102,6 +103,15 @@ class AppContainer(context: Context) {
         json,
         File(context.filesDir, "rivers"),
         stationsLoader = { context.assets.open("river_stations.json").bufferedReader().use { it.readText() } },
+        zoneAt = { lat, lon -> alerts.zones.zoneAt(lat, lon)?.code },
+    )
+
+    /** Misure delle stazioni meteo di Arpa Piemonte, solo per le località in Piemonte. */
+    val observations = ObservationsRepository(
+        okHttp,
+        json,
+        File(context.filesDir, "observations"),
+        stationsLoader = { context.assets.open("weather_stations.json").bufferedReader().use { it.readText() } },
         zoneAt = { lat, lon -> alerts.zones.zoneAt(lat, lon)?.code },
     )
 

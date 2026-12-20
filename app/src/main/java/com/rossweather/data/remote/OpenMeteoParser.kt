@@ -52,6 +52,7 @@ object OpenMeteoParser {
             timezone = main.string("timezone") ?: "UTC",
             utcOffsetSeconds = main.int("utc_offset_seconds") ?: 0,
             fetchedAtMillis = fetchedAtMillis,
+            elevation = main.double("elevation"),
             current = CurrentConditions(
                 time = current.string("time") ?: "",
                 temperature = current.double("temperature_2m") ?: Double.NaN,

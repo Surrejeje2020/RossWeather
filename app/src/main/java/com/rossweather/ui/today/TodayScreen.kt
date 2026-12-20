@@ -157,9 +157,10 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Hero(ui)
+        Hero(ui, state.observed?.heroLine)
         UpdatedLine(state)
         state.alerts?.let { AlertCard(it) }
+        state.observed?.let { com.rossweather.ui.observations.ObservationsCard(it) }
         // Un fiume oltre una soglia sale in cima; altrimenti la scheda sta più in basso.
         val riverAlarm = state.rivers.any { (it.status ?: RiverLevel.NORMAL) > RiverLevel.NORMAL }
         if (riverAlarm) com.rossweather.ui.rivers.RiversCard(state.rivers, onOpenRivers)
@@ -180,7 +181,7 @@ private fun TodayContent(ui: TodayUi, state: TodayState, onOpenModels: () -> Uni
                 "Weather data: Open-Meteo (CC BY 4.0)",
                 "Air quality: CAMS / Copernicus".takeIf { ui.air != null },
                 "Climate: ERA5 / Copernicus".takeIf { ui.climateCard != null },
-                "Rivers: Arpa Piemonte".takeIf { state.rivers.isNotEmpty() },
+                "Stations and rivers: Arpa Piemonte".takeIf { state.rivers.isNotEmpty() || state.observed != null },
             ).joinToString(" · "),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -223,7 +224,7 @@ private fun AlertCard(alerts: TodayAlerts) {
 }
 
 @Composable
-private fun Hero(ui: TodayUi) {
+private fun Hero(ui: TodayUi, measured: String?) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -234,6 +235,7 @@ private fun Hero(ui: TodayUi) {
             Text(ui.condition, style = MaterialTheme.typography.titleLarge)
             Text(ui.feelsLine, style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary)
             ui.climateLine?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Yaru.TextSecondary) }
+            measured?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Yaru.AccentText) }
         }
         Icon(AppIcons.weather(ui.conditionIcon), ui.condition, tint = Yaru.AccentText, modifier = Modifier.size(88.dp))
     }
